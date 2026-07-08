@@ -1,0 +1,8 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # save "" e appendonly no: sem persistência em disco, foco em latência pura
+    # (adequado para um evento pontual; troque se quiser durabilidade)

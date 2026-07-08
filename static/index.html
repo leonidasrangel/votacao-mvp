@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Melhor da Partida — Vote agora</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root{
+    --gramado-1:#0b2417;
+    --gramado-2:#0f3320;
+    --linha:#1c4a2c;
+    --holofote:#f4c542;
+    --holofote-fraco:#8a6a1f;
+    --texto:#eef4ee;
+    --texto-fraco:#a9c2ac;
+    --cartao:#0e2b1b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Oswald', sans-serif;
+    color:var(--texto);
+    background:
+      repeating-linear-gradient(90deg, var(--gramado-1) 0 60px, var(--gramado-2) 60px 120px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:32px 16px 64px;
+  }
+  .holofotes{
+    position:fixed; inset:0; pointer-events:none;
+    background:
+      radial-gradient(ellipse 60% 40% at 15% 0%, rgba(244,197,66,0.10), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 85% 0%, rgba(244,197,66,0.10), transparent 60%);
+  }
+  header{ text-align:center; margin-bottom:8px; z-index:1;}
+  .eyebrow{
+    letter-spacing:4px; text-transform:uppercase; font-size:12px;
+    color:var(--holofote); font-weight:700; margin-bottom:6px;
+  }
+  h1{
+    font-size:clamp(28px,5vw,44px); margin:0; font-weight:700;
+    text-shadow:0 0 24px rgba(244,197,66,0.25);
+  }
+  .sub{ color:var(--texto-fraco); margin-top:8px; font-size:15px;}
+
+  #status{
+    margin-top:18px; font-family:'Space Mono',monospace; font-size:13px;
+    padding:8px 16px; border-radius:20px; border:1px solid var(--linha);
+    min-height:16px; text-align:center;
+  }
+  #status.ok{ color:#8ef0a8; border-color:#2f6b3f;}
+  #status.erro{ color:#f0958e; border-color:#6b332f;}
+
+  .grade{
+    z-index:1;
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(220px,1fr));
+    gap:18px;
+    width:100%; max-width:920px;
+    margin-top:28px;
+  }
+  .jogador{
+    background:var(--cartao);
+    border:1px solid var(--linha);
+    border-radius:14px;
+    padding:22px 18px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .jogador:hover{
+    border-color:var(--holofote-fraco);
+    transform:translateY(-3px);
+    box-shadow:0 10px 30px rgba(0,0,0,0.35);
+  }
+  .jogador:active{ transform:translateY(0px) scale(.98); }
+  .jogador[disabled]{ opacity:.35; cursor:not-allowed; transform:none; }
+
+  .numero{
+    font-family:'Space Mono',monospace; font-weight:700; font-size:34px;
+    color:var(--holofote);
+    line-height:1;
+  }
+  .nome{ font-size:19px; font-weight:700; margin-top:10px; }
+  .posicao{ color:var(--texto-fraco); font-size:13px; margin-top:4px; }
+
+  footer{ margin-top:40px; color:var(--texto-fraco); font-size:12px; z-index:1;}
+  footer a{ color:var(--holofote); text-decoration:none; }
+</style>
+</head>
+<body>
+  <div class="holofotes"></div>
+
+  <header>
+    <div class="eyebrow">Apito final</div>
+    <h1>Quem foi o melhor da partida?</h1>
+    <div class="sub">Um voto por pessoa. O resultado atualiza em tempo real.</div>
+  </header>
+
+  <div id="status"></div>
+
+  <div class="grade" id="grade"></div>
+
+  <footer>Acompanhe o placar ao vivo em <a href="/dashboard.html">/dashboard.html</a></footer>
+
+<script>
+const grade = document.getElementById('grade');
+const statusEl = document.getElementById('status');
+
+function gerarIdAleatorio(){
+  // Não depende de crypto.randomUUID(), que exige contexto seguro (HTTPS/localhost)
+  // e é bloqueado em navegadores mobile quando acessado por IP puro em HTTP.
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
+function idEleitor(){
+  let id = localStorage.getItem('eleitor_id');
+  if(!id){
+    id = gerarIdAleatorio();
+    localStorage.setItem('eleitor_id', id);
+  }
+  return id;
+}
+
+function mostrarStatus(texto, classe){
+  statusEl.textContent = texto;
+  statusEl.className = classe;
+}
+
+async function carregarJogadores(){
+  const resp = await fetch('/api/jogadores');
+  const jogadores = await resp.json();
+  grade.innerHTML = '';
+  jogadores.forEach(j => {
+    const el = document.createElement('button');
+    el.className = 'jogador';
+    el.innerHTML = `
+      <div class="numero">${String(j.numero).padStart(2,'0')}</div>
+      <div class="nome">${j.nome}</div>
+      <div class="posicao">${j.posicao}</div>
+    `;
+    el.onclick = () => votar(j.id, el);
+    grade.appendChild(el);
+  });
+
+  const jaVotou = localStorage.getItem('ja_votou');
+  if(jaVotou){
+    desabilitarTudo();
+    mostrarStatus('Você já votou nesta partida. Obrigado!', 'ok');
+  }
+}
+
+function desabilitarTudo(){
+  document.querySelectorAll('.jogador').forEach(b => b.disabled = true);
+}
+
+async function votar(jogadorId, botao){
+  document.querySelectorAll('.jogador').forEach(b => b.disabled = true);
+  try{
+    const resp = await fetch('/api/votar', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ jogador_id: jogadorId, eleitor_id: idEleitor() })
+    });
+    if(resp.status === 200){
+      localStorage.setItem('ja_votou', '1');
+      mostrarStatus('Voto registrado com sucesso!', 'ok');
+    } else if(resp.status === 409){
+      localStorage.setItem('ja_votou', '1');
+      mostrarStatus('Você já havia votado nesta partida.', 'erro');
+    } else {
+      const erro = await resp.json();
+      mostrarStatus('Erro: ' + (erro.detail || resp.status), 'erro');
+      document.querySelectorAll('.jogador').forEach(b => b.disabled = false);
+    }
+  } catch(e){
+    mostrarStatus('Falha de conexão. Tente novamente.', 'erro');
+    document.querySelectorAll('.jogador').forEach(b => b.disabled = false);
+  }
+}
+
+carregarJogadores();
+</script>
+</body>
+</html>

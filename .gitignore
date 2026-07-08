@@ -1,0 +1,24 @@
+# Ambiente virtual Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node (usado apenas para gerar o relatório, não faz parte da app)
+node_modules/
+
+# Resultados de testes de carga (arquivos grandes/gerados, não precisam versionar)
+load_test/vegeta/resultados/
+*.html
+!static/*.html
+
+# Docker
+docker-compose.override.yml
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Variáveis de ambiente sensíveis (se um dia adicionar .env)
+.env
