@@ -1,13 +1,7 @@
 import asyncio
 from fastapi import WebSocket
 
-
 class GerenciadorWebSocket:
-    """
-    Mantém as conexões WebSocket abertas NESTE processo (worker).
-    Como cada worker Uvicorn é um processo separado, a sincronização entre
-    workers acontece via pub/sub do Redis (ver app/main.py), não aqui.
-    """
 
     def __init__(self):
         self._conexoes: set[WebSocket] = set()
@@ -35,6 +29,5 @@ class GerenciadorWebSocket:
             async with self._lock:
                 for ws in mortas:
                     self._conexoes.discard(ws)
-
 
 gerenciador = GerenciadorWebSocket()

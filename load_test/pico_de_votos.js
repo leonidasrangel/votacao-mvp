@@ -2,11 +2,8 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { randomString } from 'https://jslib.k6.io/k6-utils/1.2.0/index.js';
 
-// Aponte para o IP/hostname da máquina rodando a aplicação na rede do IF.
-// Ex.: k6 run -e BASE_URL=http://192.168.0.42:8000 load_test/pico_de_votos.js
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8000';
 
-// IDs de jogadores devem bater com app/config.py
 const JOGADORES_IDS = ['10', '7', '1', '5'];
 
 export const options = {
@@ -31,7 +28,7 @@ export const options = {
 };
 
 export default function () {
-  // Cada VU/iteração é um "eleitor" diferente -> testa o caminho feliz (voto aceito).
+  
   const eleitorId = `carga-${__VU}-${__ITER}-${randomString(8)}`;
   const jogadorId = JOGADORES_IDS[Math.floor(Math.random() * JOGADORES_IDS.length)];
 

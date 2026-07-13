@@ -1,15 +1,6 @@
 import http from 'k6/http';
 import { check } from 'k6';
 
-// Objetivo: provar que a exclusão mútua via script Lua no Redis realmente
-// impede voto duplicado quando o MESMO eleitor manda várias requisições
-// simultâneas (ex.: duplo-clique, retry de rede, cliente malicioso).
-//
-// Rode com: k6 run -e BASE_URL=http://192.168.0.42:8000 load_test/teste_condicao_de_corrida.js
-//
-// Resultado esperado: exatamente 1 requisição com status 200 e as demais 409,
-// mesmo com dezenas de tentativas concorrentes para o mesmo eleitor_id.
-
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8000';
 const ELEITOR_FIXO = 'eleitor-teste-condicao-de-corrida';
 

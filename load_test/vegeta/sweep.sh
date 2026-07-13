@@ -1,16 +1,8 @@
-#!/usr/bin/env bash
-# Varredura de taxas fixas com o Vegeta: descobre em que req/s a latência
-# começa a degradar. Rode com o servidor já no ar.
-#
-# Uso (Linux/Mac/WSL/Git Bash no Windows):
-#   cd load_test/vegeta
-#   ./sweep.sh http://localhost:8000
-#
 set -e
 
 HOST="${1:-http://localhost:8000}"
 DURACAO="20s"
-TAXAS=(10 30 60 100 150)   # req/s testados -- ajuste conforme seu evento (30-130 votantes)
+TAXAS=(10 30 60 100 150)   # req/s testados 
 
 mkdir -p resultados
 

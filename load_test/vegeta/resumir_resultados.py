@@ -1,20 +1,9 @@
-"""
-Lê os relatórios JSON do Vegeta (um arquivo por taxa testada) e monta uma
-tabela única: taxa alvo x throughput real x latência (p50/p95/p99) x % sucesso.
-
-Essa tabela é o que efetivamente vai pro relatório da disciplina como
-"curva de capacidade" do sistema.
-
-Uso:
-    python resumir_resultados.py resultados/relatorio_*rps.json
-"""
 import csv
 import json
 import re
 import sys
 
 NS_PARA_MS = 1_000_000
-
 
 def carregar(caminho):
     with open(caminho) as f:
@@ -32,7 +21,6 @@ def carregar(caminho):
         "sucesso_pct": round(dados["success"] * 100, 2),
         "total_requisicoes": dados["requests"],
     }
-
 
 def main():
     caminhos = sorted(sys.argv[1:], key=lambda c: int(re.search(r"relatorio_(\d+)rps", c).group(1)))
@@ -52,7 +40,6 @@ def main():
         escritor.writerows(linhas)
 
     print(f"\nTabela salva em: {saida_csv} (abra no Excel/Sheets pra montar o gráfico do relatório)")
-
 
 if __name__ == "__main__":
     main()
