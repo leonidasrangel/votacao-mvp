@@ -1,7 +1,7 @@
 import json
 import redis.asyncio as redis
 
-from app.config import REDIS_URL, CHAVE_VOTANTES, CHAVE_PLACAR, CANAL_VOTOS, JOGADORES
+from app.config import REDIS_URL, CHAVE_VOTANTES, CHAVE_PLACAR, CANAL_VOTOS
 
 _pool = redis.ConnectionPool.from_url(REDIS_URL, max_connections=200, decode_responses=True)
 r = redis.Redis(connection_pool=_pool)
@@ -36,8 +36,11 @@ async def registrar_voto(eleitor_id: str, jogador_id: str):
     return resultado
 
 async def obter_placar():
+    from app.cadastro_repo import listar_jogadores  # import tardio evita ciclo com cadastro_repo
+
     bruto = await r.hgetall(CHAVE_PLACAR)
-    placar = {jogador["id"]: int(bruto.get(jogador["id"], 0)) for jogador in JOGADORES}
+    jogadores = await listar_jogadores()
+    placar = {jogador["id"]: int(bruto.get(jogador["id"], 0)) for jogador in jogadores}
     return placar
 
 async def total_de_votantes():

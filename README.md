@@ -41,8 +41,23 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
 Depois abra, na rede do IF:
 - `http://<ip-da-maquina>:8000/` → tela de votação (celular de cada pessoa)
 - `http://<ip-da-maquina>:8000/dashboard.html` → placar ao vivo (telão)
+- `http://<ip-da-maquina>:8000/admin.html` → cadastro de jogadores e times
 
 > Descubra o IP da máquina na rede local com `ip addr` (Linux) ou `ipconfig` (Windows) e garanta que a porta 8000 esteja liberada no firewall.
+
+### Cadastro de jogadores e times
+
+Jogadores e times não são mais fixos no código: ficam salvos no Redis e são
+editados pela tela `/admin.html`, protegida por senha. Defina a senha antes de
+subir o servidor (o padrão `admin123` é só para desenvolvimento local):
+
+```bash
+export ADMIN_SENHA="uma-senha-forte"   # no Windows: $env:ADMIN_SENHA = "uma-senha-forte"
+```
+
+Na primeira execução, o elenco de exemplo definido em `JOGADORES_SEED`
+(`app/config.py`) é copiado automaticamente para o Redis; depois disso, toda
+edição é feita pela tela de admin.
 
 ## Testes de carga (k6)
 

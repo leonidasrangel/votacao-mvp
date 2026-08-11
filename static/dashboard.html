@@ -55,13 +55,20 @@
 
 <script>
 let jogadores = [];
+let times = [];
 let placarAtual = {};
 
+function nomeDoTime(timeId){
+  return (times.find(t => t.id === timeId) || {}).nome;
+}
+
 async function carregarJogadores(){
-  const resp = await fetch('/api/jogadores');
-  jogadores = await resp.json();
-  const resultado = await (await fetch('/api/resultado')).json();
-  placarAtual = resultado.placar;
+  const [respJogadores, respTimes, respResultado] = await Promise.all([
+    fetch('/api/jogadores'), fetch('/api/times'), fetch('/api/resultado')
+  ]);
+  jogadores = await respJogadores.json();
+  times = await respTimes.json();
+  placarAtual = (await respResultado.json()).placar;
   renderizar();
 }
 
@@ -75,13 +82,14 @@ function renderizar(){
   lista.innerHTML = ordenados.map(j => {
     const votos = placarAtual[j.id] || 0;
     const pct = Math.round((votos / maior) * 100);
+    const time = j.time_id ? nomeDoTime(j.time_id) : null;
     return `
       <div class="linha">
         <div class="barra" style="width:${pct}%"></div>
         <div class="num">${String(j.numero).padStart(2,'0')}</div>
         <div>
           <div class="nome">${j.nome}</div>
-          <div class="posicao">${j.posicao}</div>
+          <div class="posicao">${j.posicao}${time ? ' · ' + time : ''}</div>
         </div>
         <div class="votos">${votos}</div>
       </div>

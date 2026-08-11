@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: votacao-mvp
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: votacao-redis
+          property: connectionString
+      - key: PARTIDA_ID
+        value: final-2026
+      - key: ADMIN_SENHA
+        sync: false
+
+  - type: keyvalue
+    name: votacao-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList:
+      - source: 0.0.0.0/0
+        description: liberar acesso ao web service do Render

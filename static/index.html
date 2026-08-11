@@ -87,6 +87,7 @@
   }
   .nome{ font-size:19px; font-weight:700; margin-top:10px; }
   .posicao{ color:var(--texto-fraco); font-size:13px; margin-top:4px; }
+  .time{ color:var(--holofote-fraco); font-size:12px; margin-top:2px; text-transform:uppercase; letter-spacing:1px; }
 
   footer{ margin-top:40px; color:var(--texto-fraco); font-size:12px; z-index:1;}
   footer a{ color:var(--holofote); text-decoration:none; }
@@ -136,16 +137,21 @@ function mostrarStatus(texto, classe){
 }
 
 async function carregarJogadores(){
-  const resp = await fetch('/api/jogadores');
-  const jogadores = await resp.json();
+  const [respJogadores, respTimes] = await Promise.all([fetch('/api/jogadores'), fetch('/api/times')]);
+  const jogadores = await respJogadores.json();
+  const times = await respTimes.json();
+  const nomeDoTime = id => (times.find(t => t.id === id) || {}).nome;
+
   grade.innerHTML = '';
   jogadores.forEach(j => {
+    const time = j.time_id ? nomeDoTime(j.time_id) : null;
     const el = document.createElement('button');
     el.className = 'jogador';
     el.innerHTML = `
       <div class="numero">${String(j.numero).padStart(2,'0')}</div>
       <div class="nome">${j.nome}</div>
       <div class="posicao">${j.posicao}</div>
+      ${time ? `<div class="time">${time}</div>` : ''}
     `;
     el.onclick = () => votar(j.id, el);
     grade.appendChild(el);
