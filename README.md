@@ -59,6 +59,32 @@ Na primeira execução, o elenco de exemplo definido em `JOGADORES_SEED`
 (`app/config.py`) é copiado automaticamente para o Redis; depois disso, toda
 edição é feita pela tela de admin.
 
+A tela de cadastro é responsiva: no desktop mostra formulário e tabela lado a
+lado; no celular a tabela vira uma lista de cartões, com busca por nome/posição
+e filtro por time.
+
+#### Foto do jogador
+
+Cada jogador aceita uma **URL de foto** (`http://` ou `https://` — não há
+upload de arquivo, ver seção 11 do `IMPLEMENTACAO.md`). A imagem é exibida num
+avatar circular na votação, no placar e no próprio cadastro.
+
+Quando não há foto — ou quando o endereço cadastrado deixa de responder — o
+avatar volta a mostrar o **número da camisa**, sem quebrar o layout. Prefira
+imagens pequenas e quadradas: elas são baixadas pelo celular de cada pessoa que
+abre a votação.
+
+### Aparência
+
+As três telas compartilham `static/estilo.css`, onde ficam as variáveis de cor,
+a tipografia e os componentes comuns. Cada HTML mantém em `<style>` apenas o que
+é exclusivo dele. Para mudar o visual do sistema inteiro, comece pelo bloco
+`:root` dessa folha.
+
+> As fontes vêm do Google Fonts. Se a rede do evento estiver sem internet, o
+> navegador cai para as fontes do sistema declaradas no fallback — a página
+> continua legível, apenas com outro desenho de letra.
+
 ## Testes de carga (k6)
 
 Instale o k6: https://k6.io/docs/get-started/installation/

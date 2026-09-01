@@ -355,3 +355,253 @@ Limitações do plano gratuito do Render que valem lembrar:
   card escuro, porque o elemento é um `<button>` e o navegador aplica uma
   cor padrão por cima da herdada do `body`. Já existia antes dessas
   mudanças; não foi mexido para não sair do escopo do que foi pedido.
+  **(Resolvido na etapa seguinte — ver seção 12.4.)**
+
+---
+---
+
+# Redesenho das telas + CRUD responsivo + foto dos jogadores
+
+Segunda etapa de trabalho, documentada a partir da seção 9. O objetivo aqui foi
+de interface: deixar o cadastro utilizável no celular e enxugar o visual das
+telas públicas, acrescentando a possibilidade de exibir a foto de cada jogador.
+
+## 9. Problema de partida
+
+Depois que o cadastro passou a funcionar, três limitações ficaram evidentes:
+
+1. **O CSS estava duplicado inline nas três telas.** `index.html`,
+   `dashboard.html` e `admin.html` traziam, cada uma, seu próprio bloco
+   `<style>` com um `:root` parecido — mas já não idêntico. O `dashboard.html`
+   usava um fundo chapado (`--fundo:#081712`) enquanto as outras duas usavam o
+   gramado listrado, e as variáveis de cor tinham nomes diferentes entre os
+   arquivos. Qualquer ajuste visual exigia editar três lugares, e as cópias
+   continuariam divergindo.
+2. **O cadastro não era usável no celular.** A lista de jogadores era uma
+   sequência de blocos `.item` com `justify-content: space-between`: com nome,
+   número, posição e dois botões na mesma linha, tudo se espremia numa tela
+   estreita. Administrar o elenco pelo telefone, à beira da quadra, era
+   inviável.
+3. **Não havia como identificar visualmente o jogador.** A tela de votação
+   mostrava apenas número, nome e posição. Para quem está na arquibancada e não
+   decorou a numeração, isso dificulta reconhecer em quem votar.
+
+## 10. Visão geral da solução
+
+| Frente | O que mudou |
+|---|---|
+| Estilo | Nova folha compartilhada `static/estilo.css`; as três telas passaram a carregá-la e mantêm inline apenas o que é exclusivo delas. |
+| Direção visual | Abandonadas as listras de gramado e o brilho de refletores. Fundo chapado quase preto, superfícies separadas por linhas de 1px, e o dourado reservado ao voto e ao líder do placar. |
+| Tipografia | Oswald + Space Mono deram lugar a Barlow + Barlow Condensed — uma única superfamília, com números tabulares para as contagens. |
+| CRUD | Formulário e lista lado a lado a partir de 1000px; abaixo disso a tabela vira uma lista de cartões. Somaram-se busca por nome/posição e filtro por time. |
+| Foto | Campo `foto_url` no jogador, exibido num avatar circular que cai para o número da camisa quando não há foto (ou quando a URL quebra). |
+
+## 11. Por que a foto é uma URL, e não um upload
+
+Aceitar upload de arquivo exigiria um lugar para guardar os binários, e nenhuma
+das peças atuais serve para isso: o Redis é um banco em memória, pensado para
+contadores e não para imagens, e o disco do Render no plano grátis é efêmero —
+qualquer arquivo enviado desapareceria no próximo restart. Guardar a **URL** de
+uma imagem que já está hospedada em outro lugar mantém o custo em zero e não
+acrescenta nenhuma peça nova à arquitetura.
+
+A contrapartida é que a foto depende de um endereço externo continuar no ar. Por
+isso o avatar foi construído para degradar bem: ver a seção 13.
+
+## 12. Mudanças de código, arquivo por arquivo
+
+### 12.1 `app/config.py`
+
+- Cada item de `JOGADORES_SEED` ganhou a chave `"foto_url": None`, para que o
+  elenco inicial já nasça com o formato completo do registro.
+
+Registros antigos, gravados no Redis antes desta mudança, **não** têm a chave.
+Isso não quebra nada: o JSON simplesmente volta sem o campo, e o JavaScript
+trata `undefined` da mesma forma que `null` — o avatar cai para o número da
+camisa. Nenhuma migração de dados foi necessária.
+
+### 12.2 `app/cadastro_repo.py`
+
+- `criar_jogador()` e `atualizar_jogador()` receberam o parâmetro
+  `foto_url: Optional[str] = None`, gravado junto com o restante do registro.
+- O valor padrão `None` foi mantido de propósito: qualquer chamada existente que
+  não passe o argumento continua funcionando.
+
+### 12.3 `app/main.py`
+
+- `JogadorRequest` ganhou o campo `foto_url: Optional[str] = None`.
+- Foi acrescentado um `@field_validator` que **só aceita endereços `http://` ou
+  `https://`**, convertendo string vazia em `None`. O motivo é concreto: essa
+  URL é injetada direto num `<img src>`, e sem a checagem o cadastro viraria uma
+  porta de entrada para esquemas como `javascript:` ou `data:`. A validação
+  acontece no servidor justamente para não depender do JavaScript da tela.
+- As duas rotas de jogador passaram a repassar `dados.foto_url` ao repositório.
+- O middleware `sem_cache_em_estaticos` passou a incluir `/estilo.css` na lista
+  de caminhos sem cache. Sem isso, a folha de estilo nova ficaria cacheada no
+  navegador e as alterações de layout não apareceriam sem um recarregamento
+  forçado — exatamente o problema que o middleware já resolvia para os HTMLs.
+
+### 12.4 `static/estilo.css` (novo arquivo)
+
+Concentra tudo que as três telas têm em comum: variáveis de cor, tipografia,
+estrutura de página, botões, formulários, avisos, abas, o avatar e a tabela
+responsiva. As telas ficaram com blocos `<style>` bem menores, contendo só o que
+é específico de cada uma.
+
+Aqui também foi corrigido o **bug visual pré-existente** citado na seção 8: o
+`<button>` do cartão de jogador recebeu `color: inherit`, e o nome voltou a usar
+a cor de texto do tema em vez da cor padrão que o navegador aplica a botões.
+
+O ponto mais importante do arquivo é a tabela responsiva. Acima de 780px ela é
+uma `<table>` normal. Abaixo disso, `thead` some e cada `<tr>` vira um cartão:
+as células com o atributo `data-rotulo` passam a exibir o nome da coluna via
+`::before`, formando pares rótulo/valor empilhados. É o que permite usar
+marcação semântica de tabela no desktop sem sacrificar o celular.
+
+### 12.5 `static/index.html`
+
+- Grade de cartões com `repeat(auto-fill, minmax(150px, 1fr))`: duas colunas no
+  celular, quatro ou mais no desktop, sem breakpoint escrito à mão.
+- Cada cartão mostra o avatar (foto ou número), nome, posição e o time com um
+  ponto na cor cadastrada.
+- Depois do voto, o cartão escolhido ganha borda dourada e o selo "Seu voto",
+  enquanto os demais ficam esmaecidos. Antes, todos apenas eram desabilitados,
+  sem indicar em quem a pessoa havia votado.
+- O `localStorage` passou a guardar também `voto_jogador_id`, para que a escolha
+  continue destacada se a pessoa recarregar a página.
+- Todo texto vindo do banco passou a ser escapado com `escaparHtml()` antes de
+  ir para `innerHTML`. Antes, um nome de jogador com HTML dentro era
+  interpretado pelo navegador.
+
+### 12.6 `static/dashboard.html`
+
+- Ranking com posição, avatar, nome, posição/time e a contagem de votos em
+  números tabulares — o dígito não "dança" quando o valor muda.
+- A barra proporcional ao líder virou um pseudo-elemento (`::before`) em vez de
+  uma `<div>` filha; a seção 14 explica por quê.
+- Só o líder recebe o dourado, e apenas quando já tem pelo menos um voto: com o
+  placar zerado ninguém aparece destacado.
+- Empates são desempatados por nome, para a ordem não oscilar a cada
+  atualização.
+- Mesmo tratamento de escape de HTML do `index.html`.
+
+### 12.7 `static/admin.html`
+
+- Layout em duas colunas a partir de 1000px — formulário à esquerda (fixo na
+  rolagem, via `position: sticky`) e lista à direita. Abaixo disso, tudo empilha.
+- As listas viraram `<table>` de verdade, com cabeçalho, e usam a regra
+  responsiva descrita em 12.4.
+- A tabela de times mostra a cor cadastrada e **quantos jogadores cada time
+  tem** — informação que antes não existia em lugar nenhum.
+- A tabela de jogadores ganhou **busca** por nome ou posição e **filtro por
+  time**, com um contador que mostra "X de Y" quando há filtro ativo.
+- Novo campo de foto, com **pré-visualização ao vivo** dentro do formulário: ao
+  colar a URL, o avatar do formulário já mostra o resultado, incluindo a
+  mensagem de erro se a imagem não carregar.
+- A cor do time deixou de ser um campo de texto solto e virou um par
+  `<input type="color">` + campo hexadecimal, sincronizados nos dois sentidos.
+- A posição ganhou um `<datalist>` com as opções comuns, mantendo a liberdade de
+  digitar qualquer valor.
+- Os `onclick="..."` inline foram substituídos por **delegação de eventos**: um
+  único listener no documento trata editar/excluir de times e jogadores. Como as
+  linhas são recriadas a cada renderização, isso evita reanexar listeners e
+  dispensa expor funções no escopo global.
+
+## 13. Como a foto funciona de ponta a ponta
+
+O avatar é montado de forma que o número da camisa esteja **sempre** presente no
+HTML, e a foto entre por cima como uma camada absoluta:
+
+```html
+<div class="avatar avatar--g avatar--time" style="--cor-time:#2ecc71">
+  10
+  <img src="https://..." alt="" loading="lazy" onerror="this.remove()">
+</div>
+```
+
+Daí saem três comportamentos, sem nenhum código condicional extra na tela:
+
+| Situação | O que aparece |
+|---|---|
+| Jogador com `foto_url` válida | A foto, recortada em círculo por `object-fit: cover`. |
+| Jogador sem foto | O número da camisa. |
+| URL cadastrada mas quebrada | O `onerror` remove o `<img>` e o número reaparece. |
+
+O terceiro caso é o que torna a escolha por URL externa segura na prática: se o
+site que hospeda a foto sair do ar no dia do jogo, a tela não mostra ícone
+quebrado nem buraco no layout — ela volta ao número da camisa.
+
+A borda do avatar usa a variável `--cor-time`, preenchida com a cor do time
+cadastrada no admin. É o mesmo valor que alimenta os pontinhos coloridos ao lado
+do nome do time nas listagens.
+
+## 14. Problemas encontrados durante a implementação, e as correções
+
+Os três apareceram só ao rodar a aplicação e olhar a tela — nenhum deles quebra
+o JavaScript nem aparece no console.
+
+### 14.1 A barra do placar desmontava o layout da linha
+
+**Sintoma:** no ranking, a contagem de votos caía numa segunda linha, abaixo do
+jogador, e o nome era empurrado para a direita.
+
+**Causa:** a barra proporcional era uma `<div class="barra">` filha da linha,
+com `position: absolute` para ficar atrás do conteúdo. Só que logo abaixo havia
+a regra `.linha-ranking > * { position: relative; z-index: 1; }`, usada para
+colocar o conteúdo na frente da barra. Esse seletor tem especificidade maior e
+alcança **todos** os filhos — inclusive a própria barra, devolvendo-a para
+`position: relative`. Deixando de ser posicionada de forma absoluta, ela voltou
+a ocupar uma célula do grid e deslocou todas as colunas em uma posição.
+
+**Correção:** a barra deixou de ser um elemento filho e virou um pseudo-elemento
+`.linha-ranking::before`, com a largura vinda de uma variável CSS
+(`style="--largura:73%"`) definida no JavaScript. Pseudo-elemento não é item do
+grid, então o conflito desaparece pela raiz em vez de ser remendado com um
+seletor mais específico.
+
+### 14.2 Botões no meio do cartão no CRUD em telas pequenas
+
+**Sintoma:** na versão de celular da lista de jogadores, os botões "Editar" e
+"Excluir" apareciam entre "Camisa" e "Posição", em vez de ficarem no fim do
+cartão.
+
+**Causa:** a primeira versão do cartão usava `grid-template-areas` com três
+faixas (`avatar/principal`, `dados`, `acoes`). As células rótulo/valor não
+tinham área nomeada e eram posicionadas automaticamente: a primeira ocupava a
+faixa livre, e as seguintes criavam linhas implícitas **depois** da faixa de
+ações — empurrando os botões para o meio.
+
+**Correção:** o cartão passou a ser `flex-wrap` com `order` explícito (1 avatar,
+2 nome, 3 pares rótulo/valor, 4 ações). Com `order`, a posição de cada bloco
+independe de quantas células a tabela tem — a mesma regra serve para a tabela de
+times, com três colunas, e a de jogadores, com cinco.
+
+### 14.3 Espaço morto acima da grade de votação
+
+**Sintoma:** um vão visível entre o cabeçalho e os cartões enquanto não havia
+mensagem de status.
+
+**Causa:** o aviso vazio some por `.aviso:empty { display: none }`, mas ele
+estava dentro de um `<div>` invólucro. O invólucro continuava sendo um item do
+flex da página e, mesmo com altura zero, consumia mais um `gap` de 28px.
+
+**Correção:** o invólucro foi removido e o `#status` virou filho direto de
+`.pagina`. Vazio, ele agora é `display: none` de fato e não gera espaçamento.
+
+## 15. O que ficou de fora
+
+- **Fonte depende de internet.** Barlow é carregada do Google Fonts. Na rede
+  local do campus, sem saída para a internet, o navegador cai para a pilha de
+  fallback declarada em `--fonte` (Segoe UI / system-ui / Arial). A página fica
+  legível e o layout se mantém, mas o desenho das letras muda. Se o evento for
+  mesmo offline, vale baixar os arquivos `.woff2` para `static/` e servi-los com
+  `@font-face`.
+- **A foto continua sendo apenas uma URL.** Não há upload, recorte nem
+  redimensionamento; uma imagem muito grande é baixada inteira pelo celular de
+  quem vota. Vale orientar quem cadastra a usar imagens pequenas e quadradas.
+- **As telas têm um único tema (escuro).** A escolha é deliberada — placar
+  projetado em telão e ginásio à noite —, mas não há alternância para tema
+  claro.
+- **A senha do admin continua em `sessionStorage`** e viaja no cabeçalho
+  `X-Admin-Senha` a cada requisição. Nada disso mudou nesta etapa; segue valendo
+  o que a seção 7 já dizia sobre credenciais.

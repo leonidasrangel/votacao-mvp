@@ -2,64 +2,189 @@
 <html lang="pt-br">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F0E">
 <title>Placar ao vivo — Melhor da Partida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="/estilo.css">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Space+Mono:wght@400;700&display=swap');
-  :root{
-    --fundo:#081712;
-    --cartao:#0e2b1b;
-    --linha:#1c4a2c;
-    --holofote:#f4c542;
-    --texto:#eef4ee;
-    --texto-fraco:#a9c2ac;
+  .ligacao {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
   }
-  *{box-sizing:border-box;}
-  body{
-    margin:0; min-height:100vh; background:var(--fundo); color:var(--texto);
-    font-family:'Oswald',sans-serif; padding:32px 16px 64px;
-    display:flex; flex-direction:column; align-items:center;
+  .ligacao::before {
+    content: "";
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--texto-fraco);
   }
-  .eyebrow{ letter-spacing:4px; text-transform:uppercase; font-size:12px; color:var(--holofote); font-weight:700;}
-  h1{ margin:6px 0 2px; font-size:clamp(26px,4vw,38px); }
-  .ligacao{ font-family:'Space Mono',monospace; font-size:12px; color:var(--texto-fraco); margin-bottom:28px;}
-  .ligacao.conectado::before{ content:"● "; color:#8ef0a8; }
-  .ligacao.desconectado::before{ content:"● "; color:#f0958e; }
+  .ligacao.conectado::before { background: var(--ok); }
+  .ligacao.desconectado::before { background: var(--erro); }
 
-  .lista{ width:100%; max-width:720px; display:flex; flex-direction:column; gap:14px; }
-  .linha{
-    background:var(--cartao); border:1px solid var(--linha); border-radius:12px;
-    padding:16px 20px; display:grid; grid-template-columns:36px 1fr auto; gap:16px; align-items:center;
-    position:relative; overflow:hidden;
+  .resumo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--borda);
   }
-  .linha .barra{
-    position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg, rgba(244,197,66,0.18), rgba(244,197,66,0.06));
-    transition:width .4s ease; z-index:0;
+  .total { text-align: right; }
+  .total-numero {
+    font-family: var(--fonte-condensada);
+    font-weight: 700;
+    font-size: clamp(38px, 7vw, 68px);
+    line-height: .95;
+    font-variant-numeric: tabular-nums;
+    color: var(--destaque);
   }
-  .linha > *{ position:relative; z-index:1; }
-  .num{ font-family:'Space Mono',monospace; font-weight:700; color:var(--holofote); }
-  .nome{ font-weight:700; font-size:18px; }
-  .posicao{ color:var(--texto-fraco); font-size:12px; }
-  .votos{ font-family:'Space Mono',monospace; font-weight:700; font-size:22px; }
+  .total-rotulo {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
+  }
 
-  .rodape{ margin-top:26px; color:var(--texto-fraco); font-family:'Space Mono',monospace; font-size:12px; }
+  .ranking { display: flex; flex-direction: column; }
+
+  .linha-ranking {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.2rem auto 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--borda);
+    overflow: hidden;
+  }
+  .linha-ranking:last-child { border-bottom: 0; }
+
+  /* Barra proporcional ao líder, atrás do conteúdo. É um pseudo-elemento de
+     propósito: como elemento filho ela viraria um item do grid e deslocaria
+     as colunas — a regra `.linha-ranking > *` abaixo desfaria o position. */
+  .linha-ranking::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: var(--largura, 0%);
+    background: var(--superficie);
+    transition: width .45s cubic-bezier(.22,1,.36,1);
+    z-index: 0;
+  }
+  .linha-ranking > * { position: relative; z-index: 1; }
+
+  .posicao {
+    font-family: var(--fonte-condensada);
+    font-weight: 700;
+    font-size: clamp(16px, 2vw, 22px);
+    font-variant-numeric: tabular-nums;
+    color: var(--texto-fraco);
+    text-align: center;
+  }
+
+  .identidade { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .nome {
+    font-size: clamp(16px, 2.2vw, 21px);
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .detalhe {
+    font-size: clamp(12px, 1.4vw, 14px);
+    color: var(--texto-medio);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .votos {
+    font-family: var(--fonte-condensada);
+    font-weight: 700;
+    font-size: clamp(24px, 4vw, 40px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* Líder: única linha que recebe o dourado. */
+  /* Só a barra recebe o dourado: somar um fundo na linha inteira empilhava as
+     duas camadas e deixava o tom sujo. */
+  .linha-ranking.lider::before { background: rgba(242, 199, 68, 0.14); }
+  .linha-ranking.lider .posicao,
+  .linha-ranking.lider .votos { color: var(--destaque); }
+  .linha-ranking.lider .avatar { border-color: var(--destaque-linha); }
+
+  @media (max-width: 560px) {
+    .linha-ranking { grid-template-columns: 1.6rem auto 1fr auto; gap: 11px; padding: 12px; }
+    /* Ao quebrar a linha o bloco do total passa a ocupar a largura toda, então
+       alinhar à direita deixaria o número solto no meio da tela. */
+    .resumo { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .total { text-align: left; }
+  }
 </style>
 </head>
 <body>
-  <div class="eyebrow">Ao vivo</div>
-  <h1>Placar — Melhor da Partida</h1>
-  <div class="ligacao desconectado" id="ligacao">conectando...</div>
+<main class="pagina">
 
-  <div class="lista" id="lista"></div>
-  <div class="rodape" id="totalVotos">0 votos apurados</div>
+  <header class="topo">
+    <div class="topo-texto">
+      <span class="ligacao desconectado" id="ligacao">conectando</span>
+      <h1>Melhor da Partida</h1>
+    </div>
+    <a class="link-topo" href="/">Ir para a votação &rarr;</a>
+  </header>
+
+  <section class="resumo">
+    <p class="sub">Ranking atualizado a cada voto, em tempo real.</p>
+    <div class="total">
+      <div class="total-numero" id="totalVotos">0</div>
+      <div class="total-rotulo">votos apurados</div>
+    </div>
+  </section>
+
+  <section class="tabela-caixa">
+    <div class="ranking" id="ranking"></div>
+  </section>
+
+  <footer class="rodape">
+    Tela de votação em <a href="/">/</a>
+  </footer>
+
+</main>
 
 <script>
 let jogadores = [];
 let times = [];
 let placarAtual = {};
 
-function nomeDoTime(timeId){
-  return (times.find(t => t.id === timeId) || {}).nome;
+function escaparHtml(texto){
+  const div = document.createElement('div');
+  div.textContent = texto == null ? '' : texto;
+  return div.innerHTML;
+}
+
+function dadosDoTime(timeId){
+  return times.find(t => t.id === timeId) || null;
+}
+
+function montarAvatar(jogador, classe){
+  const numero = String(jogador.numero).padStart(2, '0');
+  const time = jogador.time_id ? dadosDoTime(jogador.time_id) : null;
+  const estilo = time && time.cor ? ` style="--cor-time:${escaparHtml(time.cor)}"` : '';
+  const foto = jogador.foto_url
+    ? `<img src="${escaparHtml(jogador.foto_url)}" alt="" loading="lazy" onerror="this.remove()">`
+    : '';
+  return `<div class="avatar ${classe} avatar--time"${estilo}>${numero}${foto}</div>`;
 }
 
 async function carregarJogadores(){
@@ -73,30 +198,46 @@ async function carregarJogadores(){
 }
 
 function renderizar(){
-  const lista = document.getElementById('lista');
-  const totalVotos = Object.values(placarAtual).reduce((a,b) => a + b, 0);
+  const ranking = document.getElementById('ranking');
+
+  if(jogadores.length === 0){
+    ranking.innerHTML = '<div class="vazio">Nenhum jogador cadastrado ainda.</div>';
+    document.getElementById('totalVotos').textContent = '0';
+    return;
+  }
+
+  const totalVotos = Object.values(placarAtual).reduce((a, b) => a + b, 0);
   const maior = Math.max(1, ...Object.values(placarAtual));
 
-  const ordenados = [...jogadores].sort((a,b) => (placarAtual[b.id]||0) - (placarAtual[a.id]||0));
+  const ordenados = [...jogadores].sort((a, b) => {
+    const diferenca = (placarAtual[b.id] || 0) - (placarAtual[a.id] || 0);
+    return diferenca !== 0 ? diferenca : a.nome.localeCompare(b.nome, 'pt-BR');
+  });
 
-  lista.innerHTML = ordenados.map(j => {
+  ranking.innerHTML = ordenados.map((j, indice) => {
     const votos = placarAtual[j.id] || 0;
-    const pct = Math.round((votos / maior) * 100);
-    const time = j.time_id ? nomeDoTime(j.time_id) : null;
+    const largura = Math.round((votos / maior) * 100);
+    const time = j.time_id ? dadosDoTime(j.time_id) : null;
+    const estiloTime = time && time.cor ? ` style="--cor-time:${escaparHtml(time.cor)}"` : '';
+    // Só é líder quem tem voto: com o placar zerado ninguém fica destacado.
+    const lider = indice === 0 && votos > 0 ? ' lider' : '';
+
     return `
-      <div class="linha">
-        <div class="barra" style="width:${pct}%"></div>
-        <div class="num">${String(j.numero).padStart(2,'0')}</div>
-        <div>
-          <div class="nome">${j.nome}</div>
-          <div class="posicao">${j.posicao}${time ? ' · ' + time : ''}</div>
+      <div class="linha-ranking${lider}" style="--largura:${largura}%">
+        <span class="posicao">${indice + 1}</span>
+        ${montarAvatar(j, '')}
+        <div class="identidade">
+          <span class="nome">${escaparHtml(j.nome)}</span>
+          <span class="detalhe"${estiloTime}>
+            ${escaparHtml(j.posicao)}
+            ${time ? `<i class="ponto-time"></i>${escaparHtml(time.nome)}` : ''}
+          </span>
         </div>
-        <div class="votos">${votos}</div>
-      </div>
-    `;
+        <span class="votos">${votos}</span>
+      </div>`;
   }).join('');
 
-  document.getElementById('totalVotos').textContent = `${totalVotos} votos apurados`;
+  document.getElementById('totalVotos').textContent = totalVotos;
 }
 
 function conectarWebSocket(){
@@ -104,9 +245,12 @@ function conectarWebSocket(){
   const ws = new WebSocket(`${protocolo}://${location.host}/ws/resultado`);
   const ligacao = document.getElementById('ligacao');
 
-  ws.onopen = () => { ligacao.textContent = 'conectado'; ligacao.className = 'ligacao conectado'; };
+  ws.onopen = () => {
+    ligacao.textContent = 'ao vivo';
+    ligacao.className = 'ligacao conectado';
+  };
   ws.onclose = () => {
-    ligacao.textContent = 'desconectado — tentando reconectar...';
+    ligacao.textContent = 'reconectando';
     ligacao.className = 'ligacao desconectado';
     setTimeout(conectarWebSocket, 1500);
   };

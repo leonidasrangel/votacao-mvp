@@ -2,115 +2,119 @@
 <html lang="pt-br">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F0E">
 <title>Melhor da Partida — Vote agora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="/estilo.css">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Space+Mono:wght@400;700&display=swap');
+  .grade-votacao {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
 
-  :root{
-    --gramado-1:#0b2417;
-    --gramado-2:#0f3320;
-    --linha:#1c4a2c;
-    --holofote:#f4c542;
-    --holofote-fraco:#8a6a1f;
-    --texto:#eef4ee;
-    --texto-fraco:#a9c2ac;
-    --cartao:#0e2b1b;
+  .cartao-jogador {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 22px 14px 18px;
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    color: inherit;
+    font-family: var(--fonte);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
   }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    min-height:100vh;
-    font-family:'Oswald', sans-serif;
-    color:var(--texto);
-    background:
-      repeating-linear-gradient(90deg, var(--gramado-1) 0 60px, var(--gramado-2) 60px 120px);
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    padding:32px 16px 64px;
+  .cartao-jogador:hover:not(:disabled) {
+    border-color: var(--borda-forte);
+    background: var(--superficie-alta);
+    transform: translateY(-2px);
   }
-  .holofotes{
-    position:fixed; inset:0; pointer-events:none;
-    background:
-      radial-gradient(ellipse 60% 40% at 15% 0%, rgba(244,197,66,0.10), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 85% 0%, rgba(244,197,66,0.10), transparent 60%);
-  }
-  header{ text-align:center; margin-bottom:8px; z-index:1;}
-  .eyebrow{
-    letter-spacing:4px; text-transform:uppercase; font-size:12px;
-    color:var(--holofote); font-weight:700; margin-bottom:6px;
-  }
-  h1{
-    font-size:clamp(28px,5vw,44px); margin:0; font-weight:700;
-    text-shadow:0 0 24px rgba(244,197,66,0.25);
-  }
-  .sub{ color:var(--texto-fraco); margin-top:8px; font-size:15px;}
+  .cartao-jogador:active:not(:disabled) { transform: translateY(0); }
 
-  #status{
-    margin-top:18px; font-family:'Space Mono',monospace; font-size:13px;
-    padding:8px 16px; border-radius:20px; border:1px solid var(--linha);
-    min-height:16px; text-align:center;
+  .cartao-nome {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
   }
-  #status.ok{ color:#8ef0a8; border-color:#2f6b3f;}
-  #status.erro{ color:#f0958e; border-color:#6b332f;}
+  .cartao-posicao { font-size: 13px; color: var(--texto-medio); }
+  .cartao-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--texto-fraco);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
 
-  .grade{
-    z-index:1;
-    display:grid;
-    grid-template-columns:repeat(auto-fit, minmax(220px,1fr));
-    gap:18px;
-    width:100%; max-width:920px;
-    margin-top:28px;
-  }
-  .jogador{
-    background:var(--cartao);
-    border:1px solid var(--linha);
-    border-radius:14px;
-    padding:22px 18px;
-    text-align:center;
-    cursor:pointer;
-    transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
-  }
-  .jogador:hover{
-    border-color:var(--holofote-fraco);
-    transform:translateY(-3px);
-    box-shadow:0 10px 30px rgba(0,0,0,0.35);
-  }
-  .jogador:active{ transform:translateY(0px) scale(.98); }
-  .jogador[disabled]{ opacity:.35; cursor:not-allowed; transform:none; }
+  /* Estado depois do voto */
+  .cartao-jogador:disabled { cursor: default; }
+  .grade-votacao[data-votou="1"] .cartao-jogador:not(.escolhido) { opacity: .38; }
 
-  .numero{
-    font-family:'Space Mono',monospace; font-weight:700; font-size:34px;
-    color:var(--holofote);
-    line-height:1;
+  .cartao-jogador.escolhido {
+    border-color: var(--destaque);
+    background: var(--destaque-fundo);
   }
-  .nome{ font-size:19px; font-weight:700; margin-top:10px; }
-  .posicao{ color:var(--texto-fraco); font-size:13px; margin-top:4px; }
-  .time{ color:var(--holofote-fraco); font-size:12px; margin-top:2px; text-transform:uppercase; letter-spacing:1px; }
+  .selo-voto {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--destaque);
+  }
+  .cartao-jogador.escolhido .selo-voto { display: inline-flex; }
 
-  footer{ margin-top:40px; color:var(--texto-fraco); font-size:12px; z-index:1;}
-  footer a{ color:var(--holofote); text-decoration:none; }
+  /* O aviso de status só ocupa espaço quando tem texto (regra :empty em estilo.css). */
+  #status { align-self: flex-start; }
 </style>
 </head>
 <body>
-  <div class="holofotes"></div>
+<main class="pagina">
 
-  <header>
-    <div class="eyebrow">Apito final</div>
-    <h1>Quem foi o melhor da partida?</h1>
-    <div class="sub">Um voto por pessoa. O resultado atualiza em tempo real.</div>
+  <header class="topo">
+    <div class="topo-texto">
+      <span class="sobrenome">Apito final</span>
+      <h1>Quem foi o melhor da partida?</h1>
+      <p class="sub">Um voto por pessoa. O resultado atualiza em tempo real.</p>
+    </div>
+    <a class="link-topo" href="/dashboard.html">Ver placar ao vivo &rarr;</a>
   </header>
 
-  <div id="status"></div>
+  <!-- Filho direto de .pagina de propósito: vazio ele vira display:none e não
+       consome o gap do flex, evitando um buraco antes da grade. -->
+  <div class="aviso" id="status" role="status" aria-live="polite"></div>
 
-  <div class="grade" id="grade"></div>
+  <div class="grade-votacao" id="grade"></div>
 
-  <footer>Acompanhe o placar ao vivo em <a href="/dashboard.html">/dashboard.html</a></footer>
+  <footer class="rodape">
+    Placar ao vivo em <a href="/dashboard.html">/dashboard.html</a>
+  </footer>
+
+</main>
 
 <script>
 const grade = document.getElementById('grade');
 const statusEl = document.getElementById('status');
+
+let jogadores = [];
+let times = [];
+
+function escaparHtml(texto){
+  const div = document.createElement('div');
+  div.textContent = texto == null ? '' : texto;
+  return div.innerHTML;
+}
 
 function gerarIdAleatorio(){
   // Não depende de crypto.randomUUID(), que exige contexto seguro (HTTPS/localhost)
@@ -131,65 +135,111 @@ function idEleitor(){
   return id;
 }
 
-function mostrarStatus(texto, classe){
+function mostrarStatus(texto, tipo){
   statusEl.textContent = texto;
-  statusEl.className = classe;
+  statusEl.className = 'aviso' + (tipo ? ' aviso--' + tipo : '');
+}
+
+function dadosDoTime(timeId){
+  return times.find(t => t.id === timeId) || null;
+}
+
+/* O número da camisa fica sempre no avatar; a foto entra por cima quando
+   existe. Se a URL quebrar, o onerror remove a imagem e o número reaparece. */
+function montarAvatar(jogador, classe){
+  const numero = String(jogador.numero).padStart(2, '0');
+  const time = jogador.time_id ? dadosDoTime(jogador.time_id) : null;
+  const estilo = time && time.cor ? ` style="--cor-time:${escaparHtml(time.cor)}"` : '';
+  const foto = jogador.foto_url
+    ? `<img src="${escaparHtml(jogador.foto_url)}" alt="" loading="lazy" onerror="this.remove()">`
+    : '';
+  return `<div class="avatar ${classe} avatar--time"${estilo}>${numero}${foto}</div>`;
 }
 
 async function carregarJogadores(){
-  const [respJogadores, respTimes] = await Promise.all([fetch('/api/jogadores'), fetch('/api/times')]);
-  const jogadores = await respJogadores.json();
-  const times = await respTimes.json();
-  const nomeDoTime = id => (times.find(t => t.id === id) || {}).nome;
+  try {
+    const [respJogadores, respTimes] = await Promise.all([
+      fetch('/api/jogadores'), fetch('/api/times')
+    ]);
+    jogadores = await respJogadores.json();
+    times = await respTimes.json();
+  } catch(e){
+    mostrarStatus('Não foi possível carregar os jogadores. Verifique a conexão.', 'erro');
+    return;
+  }
 
-  grade.innerHTML = '';
-  jogadores.forEach(j => {
-    const time = j.time_id ? nomeDoTime(j.time_id) : null;
-    const el = document.createElement('button');
-    el.className = 'jogador';
-    el.innerHTML = `
-      <div class="numero">${String(j.numero).padStart(2,'0')}</div>
-      <div class="nome">${j.nome}</div>
-      <div class="posicao">${j.posicao}</div>
-      ${time ? `<div class="time">${time}</div>` : ''}
-    `;
-    el.onclick = () => votar(j.id, el);
-    grade.appendChild(el);
+  if(jogadores.length === 0){
+    grade.innerHTML = '<div class="vazio">Nenhum jogador cadastrado ainda.</div>';
+    return;
+  }
+
+  const escolhido = localStorage.getItem('voto_jogador_id');
+
+  grade.innerHTML = jogadores.map(j => {
+    const time = j.time_id ? dadosDoTime(j.time_id) : null;
+    const estiloTime = time && time.cor ? ` style="--cor-time:${escaparHtml(time.cor)}"` : '';
+    return `
+      <button class="cartao-jogador" type="button" data-id="${escaparHtml(j.id)}">
+        ${montarAvatar(j, 'avatar--g')}
+        <span class="cartao-nome">${escaparHtml(j.nome)}</span>
+        <span class="cartao-posicao">${escaparHtml(j.posicao)}</span>
+        ${time ? `<span class="cartao-time"${estiloTime}><i class="ponto-time"></i>${escaparHtml(time.nome)}</span>` : ''}
+        <span class="selo-voto">&#10003; Seu voto</span>
+      </button>`;
+  }).join('');
+
+  grade.querySelectorAll('.cartao-jogador').forEach(botao => {
+    botao.addEventListener('click', () => votar(botao.dataset.id));
   });
 
-  const jaVotou = localStorage.getItem('ja_votou');
-  if(jaVotou){
-    desabilitarTudo();
+  if(localStorage.getItem('ja_votou')){
+    aplicarEstadoVotado(escolhido);
     mostrarStatus('Você já votou nesta partida. Obrigado!', 'ok');
   }
 }
 
-function desabilitarTudo(){
-  document.querySelectorAll('.jogador').forEach(b => b.disabled = true);
+function aplicarEstadoVotado(jogadorId){
+  grade.dataset.votou = '1';
+  grade.querySelectorAll('.cartao-jogador').forEach(botao => {
+    botao.disabled = true;
+    if(jogadorId && botao.dataset.id === jogadorId){
+      botao.classList.add('escolhido');
+    }
+  });
 }
 
-async function votar(jogadorId, botao){
-  document.querySelectorAll('.jogador').forEach(b => b.disabled = true);
+function liberarBotoes(){
+  grade.querySelectorAll('.cartao-jogador').forEach(b => b.disabled = false);
+}
+
+async function votar(jogadorId){
+  grade.querySelectorAll('.cartao-jogador').forEach(b => b.disabled = true);
+  mostrarStatus('Registrando seu voto...', null);
+
   try{
     const resp = await fetch('/api/votar', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ jogador_id: jogadorId, eleitor_id: idEleitor() })
     });
+
     if(resp.status === 200){
       localStorage.setItem('ja_votou', '1');
-      mostrarStatus('Voto registrado com sucesso!', 'ok');
+      localStorage.setItem('voto_jogador_id', jogadorId);
+      aplicarEstadoVotado(jogadorId);
+      mostrarStatus('Voto registrado. Obrigado!', 'ok');
     } else if(resp.status === 409){
       localStorage.setItem('ja_votou', '1');
+      aplicarEstadoVotado(localStorage.getItem('voto_jogador_id'));
       mostrarStatus('Você já havia votado nesta partida.', 'erro');
     } else {
       const erro = await resp.json();
       mostrarStatus('Erro: ' + (erro.detail || resp.status), 'erro');
-      document.querySelectorAll('.jogador').forEach(b => b.disabled = false);
+      liberarBotoes();
     }
   } catch(e){
     mostrarStatus('Falha de conexão. Tente novamente.', 'erro');
-    document.querySelectorAll('.jogador').forEach(b => b.disabled = false);
+    liberarBotoes();
   }
 }
 

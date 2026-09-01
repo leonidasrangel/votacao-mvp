@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.config import CANAL_VOTOS
 from app.redis_client import registrar_voto, obter_placar, total_de_votantes, r
@@ -35,6 +35,24 @@ class JogadorRequest(BaseModel):
     numero: int = Field(gt=0)
     posicao: str = Field(min_length=1)
     time_id: Optional[str] = None
+    foto_url: Optional[str] = None
+
+    @field_validator("foto_url")
+    @classmethod
+    def validar_foto_url(cls, valor: Optional[str]) -> Optional[str]:
+        """Aceita apenas endereços http(s). Campo vazio vira None.
+
+        A foto é renderizada direto num <img src>, então recusar esquemas como
+        data: e javascript: aqui evita que o cadastro vire vetor de injeção.
+        """
+        if valor is None:
+            return None
+        valor = valor.strip()
+        if not valor:
+            return None
+        if not valor.startswith(("http://", "https://")):
+            raise ValueError("A foto deve ser um endereço http:// ou https://")
+        return valor
 
 
 @app.on_event("startup")
@@ -125,7 +143,9 @@ async def remover_time(time_id: str, _: None = Depends(exigir_admin)):
 async def criar_jogador(dados: JogadorRequest, _: None = Depends(exigir_admin)):
     if dados.time_id and not await cadastro_repo.obter_time(dados.time_id):
         raise HTTPException(status_code=400, detail="time_id inválido")
-    return await cadastro_repo.criar_jogador(dados.nome, dados.numero, dados.posicao, dados.time_id)
+    return await cadastro_repo.criar_jogador(
+        dados.nome, dados.numero, dados.posicao, dados.time_id, dados.foto_url
+    )
 
 
 @app.put("/api/admin/jogadores/{jogador_id}")
@@ -133,7 +153,7 @@ async def atualizar_jogador(jogador_id: str, dados: JogadorRequest, _: None = De
     if dados.time_id and not await cadastro_repo.obter_time(dados.time_id):
         raise HTTPException(status_code=400, detail="time_id inválido")
     jogador = await cadastro_repo.atualizar_jogador(
-        jogador_id, dados.nome, dados.numero, dados.posicao, dados.time_id
+        jogador_id, dados.nome, dados.numero, dados.posicao, dados.time_id, dados.foto_url
     )
     if not jogador:
         raise HTTPException(status_code=404, detail="Jogador não encontrado")
@@ -150,7 +170,8 @@ async def remover_jogador(jogador_id: str, _: None = Depends(exigir_admin)):
 @app.middleware("http")
 async def sem_cache_em_estaticos(request, call_next):
     resposta = await call_next(request)
-    if request.url.path in ("/", "/dashboard.html", "/admin.html") or request.url.path.startswith("/static"):
+    paginas = ("/", "/dashboard.html", "/admin.html", "/estilo.css")
+    if request.url.path in paginas or request.url.path.startswith("/static"):
         resposta.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
     return resposta
 

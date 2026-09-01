@@ -2,173 +2,261 @@
 <html lang="pt-br">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F0E">
+<meta name="robots" content="noindex">
 <title>Cadastro — Jogadores e Times</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="/estilo.css">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Space+Mono:wght@400;700&display=swap');
-
-  :root{
-    --gramado-1:#0b2417;
-    --gramado-2:#0f3320;
-    --linha:#1c4a2c;
-    --holofote:#f4c542;
-    --holofote-fraco:#8a6a1f;
-    --texto:#eef4ee;
-    --texto-fraco:#a9c2ac;
-    --cartao:#0e2b1b;
-    --erro:#f0958e;
-    --ok:#8ef0a8;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    min-height:100vh;
-    font-family:'Oswald', sans-serif;
-    color:var(--texto);
-    background:
-      repeating-linear-gradient(90deg, var(--gramado-1) 0 60px, var(--gramado-2) 60px 120px);
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    padding:32px 16px 64px;
-  }
-  header{ text-align:center; margin-bottom:24px; }
-  .eyebrow{
-    letter-spacing:4px; text-transform:uppercase; font-size:12px;
-    color:var(--holofote); font-weight:700; margin-bottom:6px;
-  }
-  h1{ font-size:clamp(24px,4vw,34px); margin:0; font-weight:700; }
-  h2{ font-size:19px; margin:0 0 14px; }
-  .sub{ color:var(--texto-fraco); margin-top:8px; font-size:14px; }
-
-  .cartao{
-    background:var(--cartao); border:1px solid var(--linha); border-radius:14px;
-    padding:22px; width:100%; max-width:640px; margin-top:20px;
+  /* Formulário à esquerda, lista à direita — a partir de 1000px. Abaixo disso
+     tudo empilha e a tabela vira cartões (regra em estilo.css). */
+  .area-crud { display: grid; gap: 20px; align-items: start; }
+  @media (min-width: 1000px) {
+    .area-crud { grid-template-columns: 340px minmax(0, 1fr); }
+    .area-crud .painel { position: sticky; top: 20px; }
   }
 
-  label{ display:block; font-size:12px; color:var(--texto-fraco); margin:12px 0 4px; text-transform:uppercase; letter-spacing:1px; }
-  input, select{
-    width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--linha);
-    background:#081712; color:var(--texto); font-family:'Oswald',sans-serif; font-size:15px;
+  .oculto { display: none !important; }
+
+  .caixa-login { max-width: 380px; margin: 48px auto 0; }
+
+  /* Pré-visualização da foto dentro do formulário */
+  .previa-foto {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border: 1px dashed var(--borda);
+    border-radius: var(--raio-peq);
   }
-  input:focus, select:focus{ outline:none; border-color:var(--holofote-fraco); }
+  .previa-texto { font-size: 12px; color: var(--texto-fraco); line-height: 1.35; }
 
-  button{
-    font-family:'Oswald',sans-serif; font-weight:700; cursor:pointer;
-    border-radius:8px; border:1px solid var(--holofote-fraco); background:transparent; color:var(--holofote);
-    padding:10px 18px; font-size:14px; transition:background .15s ease;
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--borda);
   }
-  button:hover{ background:rgba(244,197,66,0.1); }
-  button.primario{ background:var(--holofote); color:#1a1305; border-color:var(--holofote); width:100%; margin-top:16px; }
-  button.primario:hover{ background:#f7d268; }
-  button.perigo{ border-color:#6b332f; color:var(--erro); }
-  button.perigo:hover{ background:rgba(240,149,142,0.1); }
+  .filtros input, .filtros select { flex: 1; min-width: 150px; font-size: 14px; padding: 9px 11px; }
 
-  #mensagemLogin{ min-height:18px; font-size:13px; color:var(--erro); margin-top:10px; text-align:center; }
-
-  .lista{ display:flex; flex-direction:column; gap:10px; margin-top:16px; }
-  .item{
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    background:#081712; border:1px solid var(--linha); border-radius:10px; padding:12px 14px;
+  .amostra-cor {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--borda-forte);
+    background: var(--cor-time, var(--superficie-alta));
+    flex-shrink: 0;
   }
-  .item-info{ font-family:'Space Mono',monospace; font-size:13px; }
-  .item-nome{ font-family:'Oswald',sans-serif; font-weight:700; font-size:16px; }
-  .item-detalhe{ color:var(--texto-fraco); font-size:12px; margin-top:2px; }
-  .item-acoes{ display:flex; gap:8px; flex-shrink:0; }
-  .item-acoes button{ padding:6px 12px; font-size:12px; }
 
-  .tabs{ display:flex; gap:8px; margin-bottom:8px; }
-  .tabs button{ flex:1; }
-  .tabs button.ativa{ background:var(--holofote); color:#1a1305; }
-
-  .oculto{ display:none !important; }
-  .status-msg{ min-height:18px; font-size:13px; margin-top:10px; text-align:center; }
-  .status-msg.ok{ color:var(--ok); }
-  .status-msg.erro{ color:var(--erro); }
-
-  footer{ margin-top:32px; color:var(--texto-fraco); font-size:12px; }
-  footer a{ color:var(--holofote); text-decoration:none; }
+  .cel-avatar { width: 1%; padding-right: 0 !important; }
 </style>
 </head>
 <body>
+<main class="pagina">
 
-  <header>
-    <div class="eyebrow">Área restrita</div>
-    <h1>Cadastro de jogadores e times</h1>
-    <div class="sub">Alterações aparecem na tela de votação e no placar assim que salvas.</div>
+  <header class="topo">
+    <div class="topo-texto">
+      <span class="sobrenome">Área restrita</span>
+      <h1>Cadastro de jogadores e times</h1>
+      <p class="sub">As alterações aparecem na tela de votação e no placar assim que salvas.</p>
+    </div>
+    <a class="link-topo" href="/dashboard.html">Ver placar ao vivo &rarr;</a>
   </header>
 
-  <!-- Login -->
-  <div class="cartao" id="cartaoLogin">
-    <h2>Entrar</h2>
-    <label for="senhaInput">Senha de administrador</label>
-    <input type="password" id="senhaInput" placeholder="••••••••" autocomplete="current-password">
-    <button class="primario" id="btnEntrar">Entrar</button>
-    <div id="mensagemLogin"></div>
-  </div>
-
-  <!-- Painel (só aparece após login) -->
-  <div id="painel" class="oculto" style="width:100%; display:flex; flex-direction:column; align-items:center;">
-
-    <div class="cartao">
-      <div class="tabs">
-        <button id="tabTimes" class="ativa">Times</button>
-        <button id="tabJogadores">Jogadores</button>
+  <!-- ============================== LOGIN ============================== -->
+  <section class="painel caixa-login" id="caixaLogin">
+    <div class="painel-titulo"><h2>Entrar</h2></div>
+    <div class="campos">
+      <div class="campo">
+        <label for="senhaInput">Senha de administrador</label>
+        <input type="password" id="senhaInput" placeholder="••••••••" autocomplete="current-password">
       </div>
-
-      <!-- TIMES -->
-      <div id="secaoTimes">
-        <h2 id="tituloFormTime">Novo time</h2>
-        <input type="hidden" id="timeIdEdicao">
-        <label for="timeNome">Nome do time</label>
-        <input type="text" id="timeNome" placeholder="Ex: Verde">
-        <label for="timeCor">Cor (opcional, ex: #2ecc71)</label>
-        <input type="text" id="timeCor" placeholder="#2ecc71">
-        <button class="primario" id="btnSalvarTime">Salvar time</button>
-        <button id="btnCancelarEdicaoTime" class="oculto" style="width:100%; margin-top:8px;">Cancelar edição</button>
-        <div class="status-msg" id="msgTime"></div>
-        <div class="lista" id="listaTimes"></div>
-      </div>
-
-      <!-- JOGADORES -->
-      <div id="secaoJogadores" class="oculto">
-        <h2 id="tituloFormJogador">Novo jogador</h2>
-        <input type="hidden" id="jogadorIdEdicao">
-        <label for="jogadorNome">Nome</label>
-        <input type="text" id="jogadorNome" placeholder="Ex: Rangel">
-        <label for="jogadorNumero">Número</label>
-        <input type="number" id="jogadorNumero" min="1" placeholder="Ex: 10">
-        <label for="jogadorPosicao">Posição</label>
-        <input type="text" id="jogadorPosicao" placeholder="Ex: Meio-campo">
-        <label for="jogadorTime">Time (opcional)</label>
-        <select id="jogadorTime">
-          <option value="">Sem time</option>
-        </select>
-        <button class="primario" id="btnSalvarJogador">Salvar jogador</button>
-        <button id="btnCancelarEdicaoJogador" class="oculto" style="width:100%; margin-top:8px;">Cancelar edição</button>
-        <div class="status-msg" id="msgJogador"></div>
-        <div class="lista" id="listaJogadores"></div>
-      </div>
+      <button class="btn btn--primario btn--bloco" id="btnEntrar">Entrar</button>
+      <div class="aviso" id="msgLogin" role="status" aria-live="polite"></div>
     </div>
+  </section>
+
+  <!-- ============================== PAINEL ============================= -->
+  <div id="painel" class="oculto" style="display:none; flex-direction:column; gap:20px;">
+
+    <div class="abas" role="tablist">
+      <button class="aba" id="abaTimes" role="tab" aria-selected="true" aria-controls="secaoTimes">Times</button>
+      <button class="aba" id="abaJogadores" role="tab" aria-selected="false" aria-controls="secaoJogadores">Jogadores</button>
+    </div>
+
+    <!-- ------------------------------ TIMES --------------------------- -->
+    <section class="area-crud" id="secaoTimes" role="tabpanel">
+      <div class="painel">
+        <div class="painel-titulo"><h2 id="tituloFormTime">Novo time</h2></div>
+        <div class="campos">
+          <input type="hidden" id="timeIdEdicao">
+
+          <div class="campo">
+            <label for="timeNome">Nome do time</label>
+            <input type="text" id="timeNome" placeholder="Ex: Verde" maxlength="60">
+          </div>
+
+          <div class="campo">
+            <label for="timeCorHex">Cor do time (opcional)</label>
+            <div class="cor-par">
+              <input type="color" id="timeCor" value="#2ecc71" aria-label="Selecionar cor do time">
+              <input type="text" id="timeCorHex" placeholder="#2ecc71" maxlength="7">
+            </div>
+          </div>
+
+          <div class="acoes-form">
+            <button class="btn btn--primario" id="btnSalvarTime">Salvar time</button>
+            <button class="btn oculto" id="btnCancelarTime">Cancelar</button>
+          </div>
+
+          <div class="aviso" id="msgTime" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="tabela-caixa">
+        <div class="tabela-cabeca">
+          <h2>Times cadastrados</h2>
+          <span class="tabela-contagem" id="contagemTimes"></span>
+        </div>
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Cor</th>
+              <th scope="col">Time</th>
+              <th scope="col">Jogadores</th>
+              <th scope="col"><span class="so-leitor">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="corpoTimes"></tbody>
+        </table>
+        <div id="vazioTimes"></div>
+      </div>
+    </section>
+
+    <!-- ---------------------------- JOGADORES ------------------------- -->
+    <section class="area-crud oculto" id="secaoJogadores" role="tabpanel">
+      <div class="painel">
+        <div class="painel-titulo"><h2 id="tituloFormJogador">Novo jogador</h2></div>
+        <div class="campos">
+          <input type="hidden" id="jogadorIdEdicao">
+
+          <div class="campo">
+            <label for="jogadorNome">Nome</label>
+            <input type="text" id="jogadorNome" placeholder="Ex: Rangel" maxlength="80">
+          </div>
+
+          <div class="linha-campos">
+            <div class="campo">
+              <label for="jogadorNumero">Camisa</label>
+              <input type="number" id="jogadorNumero" min="1" max="99" placeholder="10">
+            </div>
+            <div class="campo">
+              <label for="jogadorPosicao">Posição</label>
+              <input type="text" id="jogadorPosicao" placeholder="Meio-campo" list="posicoes" maxlength="40">
+              <datalist id="posicoes">
+                <option value="Goleiro"></option>
+                <option value="Zagueiro"></option>
+                <option value="Lateral"></option>
+                <option value="Meio-campo"></option>
+                <option value="Atacante"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="jogadorTime">Time</label>
+            <select id="jogadorTime">
+              <option value="">Sem time</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="jogadorFoto">Foto (endereço http/https)</label>
+            <input type="url" id="jogadorFoto" placeholder="https://.../foto.jpg">
+            <div class="previa-foto">
+              <div class="avatar avatar--p" id="previaAvatar">00</div>
+              <span class="previa-texto" id="previaTexto">Sem foto — o número da camisa é exibido no lugar.</span>
+            </div>
+          </div>
+
+          <div class="acoes-form">
+            <button class="btn btn--primario" id="btnSalvarJogador">Salvar jogador</button>
+            <button class="btn oculto" id="btnCancelarJogador">Cancelar</button>
+          </div>
+
+          <div class="aviso" id="msgJogador" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="tabela-caixa">
+        <div class="tabela-cabeca">
+          <h2>Elenco</h2>
+          <span class="tabela-contagem" id="contagemJogadores"></span>
+        </div>
+        <div class="filtros">
+          <input type="text" id="buscaJogador" placeholder="Buscar por nome ou posição" aria-label="Buscar jogador">
+          <select id="filtroTime" aria-label="Filtrar por time">
+            <option value="">Todos os times</option>
+          </select>
+        </div>
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col"><span class="so-leitor">Foto</span></th>
+              <th scope="col">Jogador</th>
+              <th scope="col">Camisa</th>
+              <th scope="col">Posição</th>
+              <th scope="col">Time</th>
+              <th scope="col"><span class="so-leitor">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="corpoJogadores"></tbody>
+        </table>
+        <div id="vazioJogadores"></div>
+      </div>
+    </section>
   </div>
 
-  <footer>Tela de votação em <a href="/">/</a> · Placar ao vivo em <a href="/dashboard.html">/dashboard.html</a></footer>
+  <footer class="rodape">
+    Tela de votação em <a href="/">/</a> · Placar ao vivo em <a href="/dashboard.html">/dashboard.html</a>
+  </footer>
+
+</main>
 
 <script>
-const cartaoLogin = document.getElementById('cartaoLogin');
-const painel = document.getElementById('painel');
-const senhaInput = document.getElementById('senhaInput');
-const mensagemLogin = document.getElementById('mensagemLogin');
+const $ = id => document.getElementById(id);
+
+const caixaLogin = $('caixaLogin');
+const painel = $('painel');
 
 let times = [];
 let jogadores = [];
+
+function escaparHtml(texto){
+  const div = document.createElement('div');
+  div.textContent = texto == null ? '' : texto;
+  return div.innerHTML;
+}
+
+function avisar(elemento, texto, tipo){
+  elemento.textContent = texto || '';
+  elemento.className = 'aviso' + (tipo ? ' aviso--' + tipo : '');
+}
+
+/* ============================== AUTENTICAÇÃO ============================= */
 
 function senhaAtual(){
   return sessionStorage.getItem('admin_senha') || '';
 }
 
 async function chamarApi(caminho, opcoes = {}){
-  const cabecalhos = Object.assign({'Content-Type': 'application/json', 'X-Admin-Senha': senhaAtual()}, opcoes.headers || {});
+  const cabecalhos = Object.assign(
+    {'Content-Type': 'application/json', 'X-Admin-Senha': senhaAtual()},
+    opcoes.headers || {}
+  );
   const resp = await fetch(caminho, Object.assign({}, opcoes, {headers: cabecalhos}));
   if(resp.status === 401){
     sessionStorage.removeItem('admin_senha');
@@ -180,268 +268,386 @@ async function chamarApi(caminho, opcoes = {}){
 
 function mostrarLogin(mensagem){
   painel.classList.add('oculto');
-  cartaoLogin.classList.remove('oculto');
-  mensagemLogin.textContent = mensagem || '';
+  painel.style.display = 'none';
+  caixaLogin.classList.remove('oculto');
+  avisar($('msgLogin'), mensagem, mensagem ? 'erro' : null);
+}
+
+function mostrarPainel(){
+  caixaLogin.classList.add('oculto');
+  painel.classList.remove('oculto');
+  painel.style.display = 'flex';
 }
 
 async function tentarEntrar(){
-  const senha = senhaInput.value;
-  if(!senha){ return; }
-  sessionStorage.setItem('admin_senha', senha);
+  const senha = $('senhaInput').value;
+  if(!senha) return;
   const resp = await fetch('/api/admin/verificar-senha', {
     method: 'POST',
     headers: {'X-Admin-Senha': senha}
   });
   if(resp.ok){
-    cartaoLogin.classList.add('oculto');
-    painel.classList.remove('oculto');
+    sessionStorage.setItem('admin_senha', senha);
+    mostrarPainel();
     await carregarTudo();
   } else {
     sessionStorage.removeItem('admin_senha');
-    mensagemLogin.textContent = 'Senha incorreta.';
+    avisar($('msgLogin'), 'Senha incorreta.', 'erro');
   }
 }
 
-document.getElementById('btnEntrar').addEventListener('click', tentarEntrar);
-senhaInput.addEventListener('keydown', e => { if(e.key === 'Enter') tentarEntrar(); });
+$('btnEntrar').addEventListener('click', tentarEntrar);
+$('senhaInput').addEventListener('keydown', e => { if(e.key === 'Enter') tentarEntrar(); });
 
-// Abas
-const tabTimes = document.getElementById('tabTimes');
-const tabJogadores = document.getElementById('tabJogadores');
-const secaoTimes = document.getElementById('secaoTimes');
-const secaoJogadores = document.getElementById('secaoJogadores');
+/* ================================== ABAS ================================ */
 
-tabTimes.addEventListener('click', () => {
-  tabTimes.classList.add('ativa'); tabJogadores.classList.remove('ativa');
-  secaoTimes.classList.remove('oculto'); secaoJogadores.classList.add('oculto');
-});
-tabJogadores.addEventListener('click', () => {
-  tabJogadores.classList.add('ativa'); tabTimes.classList.remove('ativa');
-  secaoJogadores.classList.remove('oculto'); secaoTimes.classList.add('oculto');
-});
-
-async function carregarTudo(){
-  await carregarTimes();
-  await carregarJogadores();
+function trocarAba(destino){
+  const ehTimes = destino === 'times';
+  $('abaTimes').setAttribute('aria-selected', String(ehTimes));
+  $('abaJogadores').setAttribute('aria-selected', String(!ehTimes));
+  $('secaoTimes').classList.toggle('oculto', !ehTimes);
+  $('secaoJogadores').classList.toggle('oculto', ehTimes);
 }
 
-// ---------- TIMES ----------
+$('abaTimes').addEventListener('click', () => trocarAba('times'));
+$('abaJogadores').addEventListener('click', () => trocarAba('jogadores'));
+
+/* ================================ AVATAR ================================ */
+
+function dadosDoTime(timeId){
+  return times.find(t => t.id === timeId) || null;
+}
+
+function montarAvatar(jogador, classe){
+  const numero = String(jogador.numero).padStart(2, '0');
+  const time = jogador.time_id ? dadosDoTime(jogador.time_id) : null;
+  const estilo = time && time.cor ? ` style="--cor-time:${escaparHtml(time.cor)}"` : '';
+  const foto = jogador.foto_url
+    ? `<img src="${escaparHtml(jogador.foto_url)}" alt="" loading="lazy" onerror="this.remove()">`
+    : '';
+  return `<div class="avatar ${classe} avatar--time"${estilo}>${numero}${foto}</div>`;
+}
+
+/* ================================= TIMES ================================ */
+
 async function carregarTimes(){
   const resp = await fetch('/api/times');
   times = await resp.json();
   renderizarTimes();
-  preencherSelectTimes();
-}
-
-function nomeDoTime(timeId){
-  const time = times.find(t => t.id === timeId);
-  return time ? time.nome : null;
+  preencherSelectsDeTime();
 }
 
 function renderizarTimes(){
-  const lista = document.getElementById('listaTimes');
+  const corpo = $('corpoTimes');
+  const vazio = $('vazioTimes');
+  $('contagemTimes').textContent = times.length === 1 ? '1 time' : `${times.length} times`;
+
   if(times.length === 0){
-    lista.innerHTML = '<div class="item-detalhe">Nenhum time cadastrado ainda.</div>';
+    corpo.innerHTML = '';
+    vazio.innerHTML = '<div class="vazio">Nenhum time cadastrado ainda.</div>';
     return;
   }
-  lista.innerHTML = times.map(t => `
-    <div class="item">
-      <div class="item-info">
-        <div class="item-nome">${escaparHtml(t.nome)}</div>
-        ${t.cor ? `<div class="item-detalhe">${escaparHtml(t.cor)}</div>` : ''}
-      </div>
-      <div class="item-acoes">
-        <button onclick="editarTime('${t.id}')">Editar</button>
-        <button class="perigo" onclick="excluirTime('${t.id}')">Excluir</button>
-      </div>
-    </div>
-  `).join('');
+  vazio.innerHTML = '';
+
+  corpo.innerHTML = times.map(t => {
+    const elenco = jogadores.filter(j => j.time_id === t.id).length;
+    const estilo = t.cor ? ` style="--cor-time:${escaparHtml(t.cor)}"` : '';
+    return `
+      <tr>
+        <td data-area="avatar" class="cel-avatar"><div class="amostra-cor"${estilo}></div></td>
+        <td data-area="principal" class="cel-nome">${escaparHtml(t.nome)}</td>
+        <td data-rotulo="Jogadores" class="cel-secundaria">${elenco}</td>
+        <td data-area="acoes" class="cel-acoes">
+          <button class="btn btn--peq" data-editar-time="${escaparHtml(t.id)}">Editar</button>
+          <button class="btn btn--peq btn--perigo" data-excluir-time="${escaparHtml(t.id)}">Excluir</button>
+        </td>
+      </tr>`;
+  }).join('');
 }
 
-function preencherSelectTimes(){
-  const select = document.getElementById('jogadorTime');
-  const selecionado = select.value;
-  select.innerHTML = '<option value="">Sem time</option>' +
-    times.map(t => `<option value="${t.id}">${escaparHtml(t.nome)}</option>`).join('');
-  select.value = selecionado;
+function preencherSelectsDeTime(){
+  const opcoes = times.map(t => `<option value="${escaparHtml(t.id)}">${escaparHtml(t.nome)}</option>`).join('');
+
+  const selectJogador = $('jogadorTime');
+  const anterior = selectJogador.value;
+  selectJogador.innerHTML = '<option value="">Sem time</option>' + opcoes;
+  selectJogador.value = anterior;
+
+  const filtro = $('filtroTime');
+  const filtroAnterior = filtro.value;
+  filtro.innerHTML = '<option value="">Todos os times</option>' + opcoes;
+  filtro.value = filtroAnterior;
 }
 
-document.getElementById('btnSalvarTime').addEventListener('click', async () => {
-  const nome = document.getElementById('timeNome').value.trim();
-  const cor = document.getElementById('timeCor').value.trim() || null;
-  const idEdicao = document.getElementById('timeIdEdicao').value;
-  const msg = document.getElementById('msgTime');
-  if(!nome){ msg.textContent = 'Informe o nome do time.'; msg.className = 'status-msg erro'; return; }
+$('btnSalvarTime').addEventListener('click', async () => {
+  const nome = $('timeNome').value.trim();
+  const cor = $('timeCorHex').value.trim() || null;
+  const idEdicao = $('timeIdEdicao').value;
+  const msg = $('msgTime');
+
+  if(!nome){ return avisar(msg, 'Informe o nome do time.', 'erro'); }
+  if(cor && !/^#[0-9a-fA-F]{6}$/.test(cor)){
+    return avisar(msg, 'A cor precisa estar no formato #RRGGBB.', 'erro');
+  }
 
   try{
+    const corpo = JSON.stringify({nome, cor});
     const resp = idEdicao
-      ? await chamarApi(`/api/admin/times/${idEdicao}`, {method: 'PUT', body: JSON.stringify({nome, cor})})
-      : await chamarApi('/api/admin/times', {method: 'POST', body: JSON.stringify({nome, cor})});
+      ? await chamarApi(`/api/admin/times/${idEdicao}`, {method: 'PUT', body: corpo})
+      : await chamarApi('/api/admin/times', {method: 'POST', body: corpo});
     if(!resp.ok){
       const erro = await resp.json();
       throw new Error(erro.detail || 'Erro ao salvar time');
     }
-    msg.textContent = 'Time salvo com sucesso!'; msg.className = 'status-msg ok';
+    avisar(msg, idEdicao ? 'Time atualizado.' : 'Time cadastrado.', 'ok');
     cancelarEdicaoTime();
     await carregarTimes();
-    await carregarJogadores();
+    renderizarJogadores();
   } catch(e){
-    msg.textContent = e.message; msg.className = 'status-msg erro';
+    avisar(msg, e.message, 'erro');
   }
 });
 
 function editarTime(id){
   const time = times.find(t => t.id === id);
   if(!time) return;
-  document.getElementById('timeIdEdicao').value = time.id;
-  document.getElementById('timeNome').value = time.nome;
-  document.getElementById('timeCor').value = time.cor || '';
-  document.getElementById('tituloFormTime').textContent = 'Editar time';
-  document.getElementById('btnCancelarEdicaoTime').classList.remove('oculto');
+  $('timeIdEdicao').value = time.id;
+  $('timeNome').value = time.nome;
+  $('timeCorHex').value = time.cor || '';
+  if(time.cor && /^#[0-9a-fA-F]{6}$/.test(time.cor)) $('timeCor').value = time.cor;
+  $('tituloFormTime').textContent = 'Editar time';
+  $('btnCancelarTime').classList.remove('oculto');
+  $('timeNome').focus();
 }
 
 function cancelarEdicaoTime(){
-  document.getElementById('timeIdEdicao').value = '';
-  document.getElementById('timeNome').value = '';
-  document.getElementById('timeCor').value = '';
-  document.getElementById('tituloFormTime').textContent = 'Novo time';
-  document.getElementById('btnCancelarEdicaoTime').classList.add('oculto');
+  $('timeIdEdicao').value = '';
+  $('timeNome').value = '';
+  $('timeCorHex').value = '';
+  $('tituloFormTime').textContent = 'Novo time';
+  $('btnCancelarTime').classList.add('oculto');
 }
-document.getElementById('btnCancelarEdicaoTime').addEventListener('click', cancelarEdicaoTime);
+$('btnCancelarTime').addEventListener('click', () => { cancelarEdicaoTime(); avisar($('msgTime'), ''); });
 
 async function excluirTime(id){
-  if(!confirm('Excluir este time? Os jogadores vinculados ficam sem time, mas continuam cadastrados.')) return;
-  const msg = document.getElementById('msgTime');
+  const time = times.find(t => t.id === id);
+  if(!confirm(`Excluir o time "${time ? time.nome : ''}"? Os jogadores vinculados ficam sem time, mas continuam cadastrados.`)) return;
   try{
     const resp = await chamarApi(`/api/admin/times/${id}`, {method: 'DELETE'});
     if(!resp.ok){
       const erro = await resp.json();
       throw new Error(erro.detail || 'Erro ao excluir time');
     }
+    avisar($('msgTime'), 'Time excluído.', 'ok');
     await carregarTimes();
     await carregarJogadores();
   } catch(e){
-    msg.textContent = e.message; msg.className = 'status-msg erro';
+    avisar($('msgTime'), e.message, 'erro');
   }
 }
 
-// ---------- JOGADORES ----------
+// Espelha o seletor de cor e o campo hexadecimal
+$('timeCor').addEventListener('input', e => { $('timeCorHex').value = e.target.value; });
+$('timeCorHex').addEventListener('input', e => {
+  if(/^#[0-9a-fA-F]{6}$/.test(e.target.value)) $('timeCor').value = e.target.value;
+});
+
+/* =============================== JOGADORES ============================== */
+
 async function carregarJogadores(){
   const resp = await fetch('/api/jogadores');
   jogadores = await resp.json();
   renderizarJogadores();
+  renderizarTimes();  // a contagem de elenco por time depende desta lista
+}
+
+function jogadoresVisiveis(){
+  const busca = $('buscaJogador').value.trim().toLowerCase();
+  const time = $('filtroTime').value;
+  return jogadores.filter(j => {
+    if(time && j.time_id !== time) return false;
+    if(!busca) return true;
+    return j.nome.toLowerCase().includes(busca) || j.posicao.toLowerCase().includes(busca);
+  });
 }
 
 function renderizarJogadores(){
-  const lista = document.getElementById('listaJogadores');
-  if(jogadores.length === 0){
-    lista.innerHTML = '<div class="item-detalhe">Nenhum jogador cadastrado ainda.</div>';
+  const corpo = $('corpoJogadores');
+  const vazio = $('vazioJogadores');
+  const visiveis = jogadoresVisiveis();
+
+  $('contagemJogadores').textContent = visiveis.length === jogadores.length
+    ? (jogadores.length === 1 ? '1 jogador' : `${jogadores.length} jogadores`)
+    : `${visiveis.length} de ${jogadores.length}`;
+
+  if(visiveis.length === 0){
+    corpo.innerHTML = '';
+    vazio.innerHTML = jogadores.length === 0
+      ? '<div class="vazio">Nenhum jogador cadastrado ainda.</div>'
+      : '<div class="vazio">Nenhum jogador corresponde ao filtro.</div>';
     return;
   }
-  lista.innerHTML = jogadores.map(j => {
-    const time = j.time_id ? nomeDoTime(j.time_id) : null;
+  vazio.innerHTML = '';
+
+  corpo.innerHTML = visiveis.map(j => {
+    const time = j.time_id ? dadosDoTime(j.time_id) : null;
+    const estiloTime = time && time.cor ? ` style="--cor-time:${escaparHtml(time.cor)}"` : '';
     return `
-    <div class="item">
-      <div class="item-info">
-        <div class="item-nome">${String(j.numero).padStart(2,'0')} — ${escaparHtml(j.nome)}</div>
-        <div class="item-detalhe">${escaparHtml(j.posicao)}${time ? ' · ' + escaparHtml(time) : ''}</div>
-      </div>
-      <div class="item-acoes">
-        <button onclick="editarJogador('${j.id}')">Editar</button>
-        <button class="perigo" onclick="excluirJogador('${j.id}')">Excluir</button>
-      </div>
-    </div>
-  `;
+      <tr>
+        <td data-area="avatar" class="cel-avatar">${montarAvatar(j, 'avatar--p')}</td>
+        <td data-area="principal" class="cel-nome">${escaparHtml(j.nome)}</td>
+        <td data-rotulo="Camisa" class="cel-num">${String(j.numero).padStart(2, '0')}</td>
+        <td data-rotulo="Posição" class="cel-secundaria">${escaparHtml(j.posicao)}</td>
+        <td data-rotulo="Time" class="cel-secundaria">
+          ${time
+            ? `<span class="etiqueta-time"${estiloTime}><i class="ponto-time"></i>${escaparHtml(time.nome)}</span>`
+            : '<span style="color:var(--texto-fraco)">Sem time</span>'}
+        </td>
+        <td data-area="acoes" class="cel-acoes">
+          <button class="btn btn--peq" data-editar-jogador="${escaparHtml(j.id)}">Editar</button>
+          <button class="btn btn--peq btn--perigo" data-excluir-jogador="${escaparHtml(j.id)}">Excluir</button>
+        </td>
+      </tr>`;
   }).join('');
 }
 
-document.getElementById('btnSalvarJogador').addEventListener('click', async () => {
-  const nome = document.getElementById('jogadorNome').value.trim();
-  const numero = parseInt(document.getElementById('jogadorNumero').value, 10);
-  const posicao = document.getElementById('jogadorPosicao').value.trim();
-  const timeId = document.getElementById('jogadorTime').value || null;
-  const idEdicao = document.getElementById('jogadorIdEdicao').value;
-  const msg = document.getElementById('msgJogador');
+$('buscaJogador').addEventListener('input', renderizarJogadores);
+$('filtroTime').addEventListener('change', renderizarJogadores);
 
-  if(!nome || !posicao || !numero || numero < 1){
-    msg.textContent = 'Preencha nome, número e posição corretamente.'; msg.className = 'status-msg erro';
+function atualizarPreviaFoto(){
+  const url = $('jogadorFoto').value.trim();
+  const numero = $('jogadorNumero').value;
+  const avatar = $('previaAvatar');
+  const texto = $('previaTexto');
+  const rotulo = numero ? String(numero).padStart(2, '0') : '00';
+
+  if(!url){
+    avatar.innerHTML = rotulo;
+    texto.textContent = 'Sem foto — o número da camisa é exibido no lugar.';
     return;
   }
+  if(!/^https?:\/\//i.test(url)){
+    avatar.innerHTML = rotulo;
+    texto.textContent = 'O endereço precisa começar com http:// ou https://';
+    return;
+  }
+  avatar.innerHTML = rotulo +
+    `<img src="${escaparHtml(url)}" alt="" onerror="this.remove(); document.getElementById('previaTexto').textContent='Não foi possível carregar esta imagem.'">`;
+  texto.textContent = 'Pré-visualização da foto.';
+}
 
-  const corpo = JSON.stringify({nome, numero, posicao, time_id: timeId});
+$('jogadorFoto').addEventListener('input', atualizarPreviaFoto);
+$('jogadorNumero').addEventListener('input', atualizarPreviaFoto);
+
+$('btnSalvarJogador').addEventListener('click', async () => {
+  const nome = $('jogadorNome').value.trim();
+  const numero = parseInt($('jogadorNumero').value, 10);
+  const posicao = $('jogadorPosicao').value.trim();
+  const timeId = $('jogadorTime').value || null;
+  const fotoUrl = $('jogadorFoto').value.trim() || null;
+  const idEdicao = $('jogadorIdEdicao').value;
+  const msg = $('msgJogador');
+
+  if(!nome || !posicao || !numero || numero < 1){
+    return avisar(msg, 'Preencha nome, camisa e posição corretamente.', 'erro');
+  }
+  if(fotoUrl && !/^https?:\/\//i.test(fotoUrl)){
+    return avisar(msg, 'A foto deve ser um endereço http:// ou https://', 'erro');
+  }
+
+  const corpo = JSON.stringify({nome, numero, posicao, time_id: timeId, foto_url: fotoUrl});
   try{
     const resp = idEdicao
       ? await chamarApi(`/api/admin/jogadores/${idEdicao}`, {method: 'PUT', body: corpo})
       : await chamarApi('/api/admin/jogadores', {method: 'POST', body: corpo});
     if(!resp.ok){
       const erro = await resp.json();
-      throw new Error(erro.detail || 'Erro ao salvar jogador');
+      throw new Error(typeof erro.detail === 'string' ? erro.detail : 'Erro ao salvar jogador');
     }
-    msg.textContent = 'Jogador salvo com sucesso!'; msg.className = 'status-msg ok';
+    avisar(msg, idEdicao ? 'Jogador atualizado.' : 'Jogador cadastrado.', 'ok');
     cancelarEdicaoJogador();
     await carregarJogadores();
   } catch(e){
-    msg.textContent = e.message; msg.className = 'status-msg erro';
+    avisar(msg, e.message, 'erro');
   }
 });
 
 function editarJogador(id){
   const jogador = jogadores.find(j => j.id === id);
   if(!jogador) return;
-  document.getElementById('jogadorIdEdicao').value = jogador.id;
-  document.getElementById('jogadorNome').value = jogador.nome;
-  document.getElementById('jogadorNumero').value = jogador.numero;
-  document.getElementById('jogadorPosicao').value = jogador.posicao;
-  document.getElementById('jogadorTime').value = jogador.time_id || '';
-  document.getElementById('tituloFormJogador').textContent = 'Editar jogador';
-  document.getElementById('btnCancelarEdicaoJogador').classList.remove('oculto');
+  $('jogadorIdEdicao').value = jogador.id;
+  $('jogadorNome').value = jogador.nome;
+  $('jogadorNumero').value = jogador.numero;
+  $('jogadorPosicao').value = jogador.posicao;
+  $('jogadorTime').value = jogador.time_id || '';
+  $('jogadorFoto').value = jogador.foto_url || '';
+  $('tituloFormJogador').textContent = 'Editar jogador';
+  $('btnCancelarJogador').classList.remove('oculto');
+  atualizarPreviaFoto();
+  $('jogadorNome').focus();
+  $('jogadorNome').scrollIntoView({behavior: 'smooth', block: 'center'});
 }
 
 function cancelarEdicaoJogador(){
-  document.getElementById('jogadorIdEdicao').value = '';
-  document.getElementById('jogadorNome').value = '';
-  document.getElementById('jogadorNumero').value = '';
-  document.getElementById('jogadorPosicao').value = '';
-  document.getElementById('jogadorTime').value = '';
-  document.getElementById('tituloFormJogador').textContent = 'Novo jogador';
-  document.getElementById('btnCancelarEdicaoJogador').classList.add('oculto');
+  $('jogadorIdEdicao').value = '';
+  $('jogadorNome').value = '';
+  $('jogadorNumero').value = '';
+  $('jogadorPosicao').value = '';
+  $('jogadorTime').value = '';
+  $('jogadorFoto').value = '';
+  $('tituloFormJogador').textContent = 'Novo jogador';
+  $('btnCancelarJogador').classList.add('oculto');
+  atualizarPreviaFoto();
 }
-document.getElementById('btnCancelarEdicaoJogador').addEventListener('click', cancelarEdicaoJogador);
+$('btnCancelarJogador').addEventListener('click', () => { cancelarEdicaoJogador(); avisar($('msgJogador'), ''); });
 
 async function excluirJogador(id){
-  if(!confirm('Excluir este jogador? Os votos já registrados para ele deixam de ser exibidos.')) return;
-  const msg = document.getElementById('msgJogador');
+  const jogador = jogadores.find(j => j.id === id);
+  if(!confirm(`Excluir "${jogador ? jogador.nome : ''}"? Os votos já registrados para ele deixam de ser exibidos.`)) return;
   try{
     const resp = await chamarApi(`/api/admin/jogadores/${id}`, {method: 'DELETE'});
     if(!resp.ok){
       const erro = await resp.json();
       throw new Error(erro.detail || 'Erro ao excluir jogador');
     }
+    avisar($('msgJogador'), 'Jogador excluído.', 'ok');
     await carregarJogadores();
   } catch(e){
-    msg.textContent = e.message; msg.className = 'status-msg erro';
+    avisar($('msgJogador'), e.message, 'erro');
   }
 }
 
-function escaparHtml(texto){
-  const div = document.createElement('div');
-  div.textContent = texto;
-  return div.innerHTML;
+/* Delegação de eventos: as linhas são recriadas a cada render, então os
+   listeners ficam no corpo da tabela em vez de em cada botão. */
+document.addEventListener('click', evento => {
+  const alvo = evento.target.closest('[data-editar-time], [data-excluir-time], [data-editar-jogador], [data-excluir-jogador]');
+  if(!alvo) return;
+  if(alvo.dataset.editarTime)      editarTime(alvo.dataset.editarTime);
+  if(alvo.dataset.excluirTime)     excluirTime(alvo.dataset.excluirTime);
+  if(alvo.dataset.editarJogador)   editarJogador(alvo.dataset.editarJogador);
+  if(alvo.dataset.excluirJogador)  excluirJogador(alvo.dataset.excluirJogador);
+});
+
+/* ================================ INÍCIO ================================ */
+
+async function carregarTudo(){
+  await carregarTimes();
+  await carregarJogadores();
 }
 
-// Se já houver senha salva na aba, tenta entrar direto
 (async function iniciar(){
   const senhaSalva = senhaAtual();
-  if(senhaSalva){
-    const resp = await fetch('/api/admin/verificar-senha', {method: 'POST', headers: {'X-Admin-Senha': senhaSalva}});
-    if(resp.ok){
-      cartaoLogin.classList.add('oculto');
-      painel.classList.remove('oculto');
-      await carregarTudo();
-      return;
-    }
-    sessionStorage.removeItem('admin_senha');
+  if(!senhaSalva) return;
+  const resp = await fetch('/api/admin/verificar-senha', {
+    method: 'POST',
+    headers: {'X-Admin-Senha': senhaSalva}
+  });
+  if(resp.ok){
+    mostrarPainel();
+    await carregarTudo();
+    return;
   }
+  sessionStorage.removeItem('admin_senha');
 })();
 </script>
 </body>

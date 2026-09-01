@@ -10,10 +10,10 @@ ADMIN_SENHA = os.getenv("ADMIN_SENHA", "admin123")
 # Carga inicial (seed): só é usada uma vez, para popular o Redis na primeira
 # execução. Depois disso o cadastro real vive no Redis e é editado via /admin.html.
 JOGADORES_SEED = [
-    {"id": "10", "nome": "Rangel", "numero": 10, "posicao": "Meio-campo", "time_id": None},
-    {"id": "7",  "nome": "Leonidas",  "numero": 7,  "posicao": "Atacante", "time_id": None},
-    {"id": "1",  "nome": "Joao",  "numero": 1,  "posicao": "Goleiro", "time_id": None},
-    {"id": "5",  "nome": "Igor",   "numero": 5,  "posicao": "Zagueiro", "time_id": None},
+    {"id": "10", "nome": "Rangel",   "numero": 10, "posicao": "Meio-campo", "time_id": None, "foto_url": None},
+    {"id": "7",  "nome": "Leonidas", "numero": 7,  "posicao": "Atacante",   "time_id": None, "foto_url": None},
+    {"id": "1",  "nome": "Joao",     "numero": 1,  "posicao": "Goleiro",    "time_id": None, "foto_url": None},
+    {"id": "5",  "nome": "Igor",     "numero": 5,  "posicao": "Zagueiro",   "time_id": None, "foto_url": None},
 ]
 
 CANAL_VOTOS = f"votos:{PARTIDA_ID}"          # canal pub/sub p/ sincronizar workers

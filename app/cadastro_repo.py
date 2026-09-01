@@ -78,19 +78,40 @@ async def obter_jogador(jogador_id: str) -> Optional[dict]:
     return json.loads(bruto) if bruto else None
 
 
-async def criar_jogador(nome: str, numero: int, posicao: str, time_id: Optional[str]) -> dict:
+async def criar_jogador(
+    nome: str, numero: int, posicao: str, time_id: Optional[str], foto_url: Optional[str] = None
+) -> dict:
     novo_id = str(await r.incr(CHAVE_CONTADOR_JOGADORES))
-    jogador = {"id": novo_id, "nome": nome, "numero": numero, "posicao": posicao, "time_id": time_id}
+    jogador = {
+        "id": novo_id,
+        "nome": nome,
+        "numero": numero,
+        "posicao": posicao,
+        "time_id": time_id,
+        "foto_url": foto_url,
+    }
     await r.hset(CHAVE_JOGADORES, novo_id, json.dumps(jogador))
     return jogador
 
 
 async def atualizar_jogador(
-    jogador_id: str, nome: str, numero: int, posicao: str, time_id: Optional[str]
+    jogador_id: str,
+    nome: str,
+    numero: int,
+    posicao: str,
+    time_id: Optional[str],
+    foto_url: Optional[str] = None,
 ) -> Optional[dict]:
     if not await r.hexists(CHAVE_JOGADORES, jogador_id):
         return None
-    jogador = {"id": jogador_id, "nome": nome, "numero": numero, "posicao": posicao, "time_id": time_id}
+    jogador = {
+        "id": jogador_id,
+        "nome": nome,
+        "numero": numero,
+        "posicao": posicao,
+        "time_id": time_id,
+        "foto_url": foto_url,
+    }
     await r.hset(CHAVE_JOGADORES, jogador_id, json.dumps(jogador))
     return jogador
 
