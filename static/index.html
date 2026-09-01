@@ -144,6 +144,14 @@ function dadosDoTime(timeId){
   return times.find(t => t.id === timeId) || null;
 }
 
+/* Ao lado do nome do time: o brasão quando o time tem um, senão o ponto colorido. */
+function marcaDoTime(time){
+  if(time && time.escudo_url){
+    return `<img class="brasao-mini" src="${escaparHtml(time.escudo_url)}" alt="" loading="lazy">`;
+  }
+  return '<i class="ponto-time"></i>';
+}
+
 /* O número da camisa fica sempre no avatar; a foto entra por cima quando
    existe. Se a URL quebrar, o onerror remove a imagem e o número reaparece. */
 function montarAvatar(jogador, classe){
@@ -183,7 +191,7 @@ async function carregarJogadores(){
         ${montarAvatar(j, 'avatar--g')}
         <span class="cartao-nome">${escaparHtml(j.nome)}</span>
         <span class="cartao-posicao">${escaparHtml(j.posicao)}</span>
-        ${time ? `<span class="cartao-time"${estiloTime}><i class="ponto-time"></i>${escaparHtml(time.nome)}</span>` : ''}
+        ${time ? `<span class="cartao-time"${estiloTime}>${marcaDoTime(time)}${escaparHtml(time.nome)}</span>` : ''}
         <span class="selo-voto">&#10003; Seu voto</span>
       </button>`;
   }).join('');

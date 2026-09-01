@@ -7,14 +7,11 @@ PARTIDA_ID = os.getenv("PARTIDA_ID", "final-2026")
 # jogadores/times. Defina ADMIN_SENHA no ambiente antes de expor o app na rede.
 ADMIN_SENHA = os.getenv("ADMIN_SENHA", "admin123")
 
-# Carga inicial (seed): só é usada uma vez, para popular o Redis na primeira
-# execução. Depois disso o cadastro real vive no Redis e é editado via /admin.html.
-JOGADORES_SEED = [
-    {"id": "10", "nome": "Rangel",   "numero": 10, "posicao": "Meio-campo", "time_id": None, "foto_url": None},
-    {"id": "7",  "nome": "Leonidas", "numero": 7,  "posicao": "Atacante",   "time_id": None, "foto_url": None},
-    {"id": "1",  "nome": "Joao",     "numero": 1,  "posicao": "Goleiro",    "time_id": None, "foto_url": None},
-    {"id": "5",  "nome": "Igor",     "numero": 5,  "posicao": "Zagueiro",   "time_id": None, "foto_url": None},
-]
+# Limites do upload de imagens (fotos de jogadores e brasões de times). O
+# navegador já reduz a imagem antes de enviar; o teto aqui é a última barreira.
+MAX_FOTO_BYTES = int(os.getenv("MAX_FOTO_BYTES", 1_500_000))
+TIPOS_FOTO_PERMITIDOS = {"image/jpeg", "image/png", "image/webp"}
+PREFIXO_FOTO = "/api/fotos/"
 
 CANAL_VOTOS = f"votos:{PARTIDA_ID}"          # canal pub/sub p/ sincronizar workers
 CHAVE_VOTANTES = f"votantes:{PARTIDA_ID}"     # set de quem já votou (idempotência)
@@ -23,3 +20,4 @@ CHAVE_JOGADORES = f"jogadores:{PARTIDA_ID}"   # hash jogador_id -> JSON do jogad
 CHAVE_TIMES = f"times:{PARTIDA_ID}"           # hash time_id -> JSON do time
 CHAVE_CONTADOR_JOGADORES = f"contador:jogadores:{PARTIDA_ID}"
 CHAVE_CONTADOR_TIMES = f"contador:times:{PARTIDA_ID}"
+CHAVE_FOTOS = f"fotos:{PARTIDA_ID}"          # hash foto_id -> JSON {tipo, dados em base64}

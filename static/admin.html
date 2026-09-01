@@ -23,17 +23,6 @@
 
   .caixa-login { max-width: 380px; margin: 48px auto 0; }
 
-  /* Pré-visualização da foto dentro do formulário */
-  .previa-foto {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    border: 1px dashed var(--borda);
-    border-radius: var(--raio-peq);
-  }
-  .previa-texto { font-size: 12px; color: var(--texto-fraco); line-height: 1.35; }
-
   .filtros {
     display: flex;
     flex-wrap: wrap;
@@ -107,6 +96,25 @@
             </div>
           </div>
 
+          <div class="campo">
+            <label id="rotuloEscudo">Brasão do time (opcional)</label>
+            <div class="campo-imagem">
+              <img class="brasao brasao--g" id="previaEscudo" alt="" hidden>
+              <div class="campo-imagem-corpo">
+                <div class="campo-imagem-botoes">
+                  <input type="file" class="entrada-arquivo" id="arquivoEscudo" accept="image/*" aria-labelledby="rotuloEscudo">
+                  <button class="btn btn--peq" id="btnEnviarEscudo" type="button">Enviar imagem</button>
+                  <button class="btn btn--peq btn--perigo oculto" id="btnRemoverEscudo" type="button">Remover</button>
+                </div>
+                <span class="campo-imagem-dica" id="dicaEscudo">Sem brasão — o time aparece com a cor escolhida.</span>
+              </div>
+            </div>
+            <details class="detalhes-url">
+              <summary>ou usar um endereço da web</summary>
+              <input type="url" id="timeEscudo" placeholder="https://.../brasao.png" aria-label="Endereço do brasão">
+            </details>
+          </div>
+
           <div class="acoes-form">
             <button class="btn btn--primario" id="btnSalvarTime">Salvar time</button>
             <button class="btn oculto" id="btnCancelarTime">Cancelar</button>
@@ -124,7 +132,7 @@
         <table class="tabela">
           <thead>
             <tr>
-              <th scope="col">Cor</th>
+              <th scope="col"><span class="so-leitor">Brasão</span></th>
               <th scope="col">Time</th>
               <th scope="col">Jogadores</th>
               <th scope="col"><span class="so-leitor">Ações</span></th>
@@ -174,12 +182,22 @@
           </div>
 
           <div class="campo">
-            <label for="jogadorFoto">Foto (endereço http/https)</label>
-            <input type="url" id="jogadorFoto" placeholder="https://.../foto.jpg">
-            <div class="previa-foto">
+            <label id="rotuloFoto">Foto do jogador (opcional)</label>
+            <div class="campo-imagem">
               <div class="avatar avatar--p" id="previaAvatar">00</div>
-              <span class="previa-texto" id="previaTexto">Sem foto — o número da camisa é exibido no lugar.</span>
+              <div class="campo-imagem-corpo">
+                <div class="campo-imagem-botoes">
+                  <input type="file" class="entrada-arquivo" id="arquivoFoto" accept="image/*" aria-labelledby="rotuloFoto">
+                  <button class="btn btn--peq" id="btnEnviarFoto" type="button">Enviar foto</button>
+                  <button class="btn btn--peq btn--perigo oculto" id="btnRemoverFoto" type="button">Remover</button>
+                </div>
+                <span class="campo-imagem-dica" id="dicaFoto">Sem foto — o número da camisa é exibido no lugar.</span>
+              </div>
             </div>
+            <details class="detalhes-url">
+              <summary>ou usar um endereço da web</summary>
+              <input type="url" id="jogadorFoto" placeholder="https://.../foto.jpg" aria-label="Endereço da foto">
+            </details>
           </div>
 
           <div class="acoes-form">
@@ -244,6 +262,92 @@ function escaparHtml(texto){
 function avisar(elemento, texto, tipo){
   elemento.textContent = texto || '';
   elemento.className = 'aviso' + (tipo ? ' aviso--' + tipo : '');
+}
+
+/* =============================== IMAGENS ================================ */
+
+const LADO_MAXIMO = 512;   // px: o suficiente para o avatar do telao
+
+function enderecoDeImagemValido(url){
+  return /^https?:\/\//i.test(url) || url.startsWith('/api/fotos/');
+}
+
+function lerComoDataUrl(arquivo){
+  return new Promise((resolver, rejeitar) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolver(leitor.result);
+    leitor.onerror = () => rejeitar(new Error('Não foi possível ler o arquivo.'));
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+function carregarImagem(dataUrl){
+  return new Promise((resolver, rejeitar) => {
+    const img = new Image();
+    img.onload = () => resolver(img);
+    img.onerror = () => rejeitar(new Error('Arquivo de imagem não reconhecido.'));
+    img.src = dataUrl;
+  });
+}
+
+/* Reduz a imagem no próprio navegador antes de subir: uma foto de celular tem
+   vários MB e seria guardada inteira no Redis à toa — o avatar nunca passa de
+   ~100px na tela. */
+async function reduzirImagem(arquivo){
+  const img = await carregarImagem(await lerComoDataUrl(arquivo));
+  const escala = Math.min(1, LADO_MAXIMO / Math.max(img.width, img.height));
+  const largura = Math.max(1, Math.round(img.width * escala));
+  const altura = Math.max(1, Math.round(img.height * escala));
+
+  const tela = document.createElement('canvas');
+  tela.width = largura;
+  tela.height = altura;
+  tela.getContext('2d').drawImage(img, 0, 0, largura, altura);
+
+  // PNG preserva a transparência dos brasões; o resto vira JPEG, bem mais leve.
+  const transparente = arquivo.type === 'image/png';
+  return tela.toDataURL(transparente ? 'image/png' : 'image/jpeg', 0.85);
+}
+
+async function enviarImagem(arquivo){
+  const dataUrl = await reduzirImagem(arquivo);
+  const resp = await chamarApi('/api/admin/fotos', {method: 'POST', body: JSON.stringify({dados: dataUrl})});
+  if(!resp.ok){
+    const erro = await resp.json().catch(() => ({}));
+    throw new Error(typeof erro.detail === 'string' ? erro.detail : 'Não foi possível enviar a imagem.');
+  }
+  return (await resp.json()).url;
+}
+
+/* Liga o trio "escolher arquivo / remover / colar endereço" de um campo de
+   imagem. O <input> de URL é a fonte da verdade: o upload apenas escreve nele o
+   endereço devolvido pela API, e o salvar continua mandando um campo só. */
+function ligarCampoDeImagem({arquivo, url, enviar, remover, msg, atualizar}){
+  const campoArquivo = $(arquivo), campoUrl = $(url), btnEnviar = $(enviar), btnRemover = $(remover);
+
+  btnEnviar.addEventListener('click', () => campoArquivo.click());
+
+  campoArquivo.addEventListener('change', async () => {
+    const escolhido = campoArquivo.files[0];
+    if(!escolhido) return;
+    const rotulo = btnEnviar.textContent;
+    btnEnviar.disabled = true;
+    btnEnviar.textContent = 'Enviando...';
+    try{
+      campoUrl.value = await enviarImagem(escolhido);
+      avisar($(msg), '');
+    } catch(e){
+      avisar($(msg), e.message, 'erro');
+    } finally {
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = rotulo;
+      campoArquivo.value = '';   // permite reenviar o mesmo arquivo depois
+      atualizar();
+    }
+  });
+
+  btnRemover.addEventListener('click', () => { campoUrl.value = ''; atualizar(); });
+  campoUrl.addEventListener('input', atualizar);
 }
 
 /* ============================== AUTENTICAÇÃO ============================= */
@@ -318,6 +422,14 @@ function dadosDoTime(timeId){
   return times.find(t => t.id === timeId) || null;
 }
 
+/* Ao lado do nome do time: o brasão quando existe, senão o ponto colorido. */
+function marcaDoTime(time){
+  if(time && time.escudo_url){
+    return `<img class="brasao-mini" src="${escaparHtml(time.escudo_url)}" alt="" loading="lazy">`;
+  }
+  return '<i class="ponto-time"></i>';
+}
+
 function montarAvatar(jogador, classe){
   const numero = String(jogador.numero).padStart(2, '0');
   const time = jogador.time_id ? dadosDoTime(jogador.time_id) : null;
@@ -352,9 +464,12 @@ function renderizarTimes(){
   corpo.innerHTML = times.map(t => {
     const elenco = jogadores.filter(j => j.time_id === t.id).length;
     const estilo = t.cor ? ` style="--cor-time:${escaparHtml(t.cor)}"` : '';
+    const marca = t.escudo_url
+      ? `<img class="brasao" src="${escaparHtml(t.escudo_url)}" alt="" loading="lazy">`
+      : `<div class="amostra-cor"${estilo}></div>`;
     return `
       <tr>
-        <td data-area="avatar" class="cel-avatar"><div class="amostra-cor"${estilo}></div></td>
+        <td data-area="avatar" class="cel-avatar">${marca}</td>
         <td data-area="principal" class="cel-nome">${escaparHtml(t.nome)}</td>
         <td data-rotulo="Jogadores" class="cel-secundaria">${elenco}</td>
         <td data-area="acoes" class="cel-acoes">
@@ -379,9 +494,38 @@ function preencherSelectsDeTime(){
   filtro.value = filtroAnterior;
 }
 
+function atualizarPreviaEscudo(){
+  const url = $('timeEscudo').value.trim();
+  const previa = $('previaEscudo');
+  const dica = $('dicaEscudo');
+
+  $('btnRemoverEscudo').classList.toggle('oculto', !url);
+  $('btnEnviarEscudo').textContent = url ? 'Trocar imagem' : 'Enviar imagem';
+
+  if(!url || !enderecoDeImagemValido(url)){
+    previa.hidden = true;
+    previa.removeAttribute('src');
+    dica.textContent = url
+      ? 'O endereço precisa começar com http:// ou https://'
+      : 'Sem brasão — o time aparece com a cor escolhida.';
+    return;
+  }
+  previa.hidden = false;
+  previa.onerror = () => { previa.hidden = true; dica.textContent = 'Não foi possível carregar esta imagem.'; };
+  previa.src = url;
+  dica.textContent = url.startsWith('/api/fotos/') ? 'Imagem enviada.' : 'Pré-visualização do brasão.';
+}
+
+ligarCampoDeImagem({
+  arquivo: 'arquivoEscudo', url: 'timeEscudo',
+  enviar: 'btnEnviarEscudo', remover: 'btnRemoverEscudo',
+  msg: 'msgTime', atualizar: atualizarPreviaEscudo
+});
+
 $('btnSalvarTime').addEventListener('click', async () => {
   const nome = $('timeNome').value.trim();
   const cor = $('timeCorHex').value.trim() || null;
+  const escudoUrl = $('timeEscudo').value.trim() || null;
   const idEdicao = $('timeIdEdicao').value;
   const msg = $('msgTime');
 
@@ -389,9 +533,12 @@ $('btnSalvarTime').addEventListener('click', async () => {
   if(cor && !/^#[0-9a-fA-F]{6}$/.test(cor)){
     return avisar(msg, 'A cor precisa estar no formato #RRGGBB.', 'erro');
   }
+  if(escudoUrl && !enderecoDeImagemValido(escudoUrl)){
+    return avisar(msg, 'O brasão deve ser um arquivo enviado ou um endereço http:// ou https://', 'erro');
+  }
 
   try{
-    const corpo = JSON.stringify({nome, cor});
+    const corpo = JSON.stringify({nome, cor, escudo_url: escudoUrl});
     const resp = idEdicao
       ? await chamarApi(`/api/admin/times/${idEdicao}`, {method: 'PUT', body: corpo})
       : await chamarApi('/api/admin/times', {method: 'POST', body: corpo});
@@ -415,6 +562,8 @@ function editarTime(id){
   $('timeNome').value = time.nome;
   $('timeCorHex').value = time.cor || '';
   if(time.cor && /^#[0-9a-fA-F]{6}$/.test(time.cor)) $('timeCor').value = time.cor;
+  $('timeEscudo').value = time.escudo_url || '';
+  atualizarPreviaEscudo();
   $('tituloFormTime').textContent = 'Editar time';
   $('btnCancelarTime').classList.remove('oculto');
   $('timeNome').focus();
@@ -424,6 +573,8 @@ function cancelarEdicaoTime(){
   $('timeIdEdicao').value = '';
   $('timeNome').value = '';
   $('timeCorHex').value = '';
+  $('timeEscudo').value = '';
+  atualizarPreviaEscudo();
   $('tituloFormTime').textContent = 'Novo time';
   $('btnCancelarTime').classList.add('oculto');
 }
@@ -500,7 +651,7 @@ function renderizarJogadores(){
         <td data-rotulo="Posição" class="cel-secundaria">${escaparHtml(j.posicao)}</td>
         <td data-rotulo="Time" class="cel-secundaria">
           ${time
-            ? `<span class="etiqueta-time"${estiloTime}><i class="ponto-time"></i>${escaparHtml(time.nome)}</span>`
+            ? `<span class="etiqueta-time"${estiloTime}>${marcaDoTime(time)}${escaparHtml(time.nome)}</span>`
             : '<span style="color:var(--texto-fraco)">Sem time</span>'}
         </td>
         <td data-area="acoes" class="cel-acoes">
@@ -518,25 +669,34 @@ function atualizarPreviaFoto(){
   const url = $('jogadorFoto').value.trim();
   const numero = $('jogadorNumero').value;
   const avatar = $('previaAvatar');
-  const texto = $('previaTexto');
-  const rotulo = numero ? String(numero).padStart(2, '0') : '00';
+  const dica = $('dicaFoto');
 
-  if(!url){
-    avatar.innerHTML = rotulo;
-    texto.textContent = 'Sem foto — o número da camisa é exibido no lugar.';
+  // O número da camisa fica sempre no fundo do avatar; a foto entra por cima.
+  avatar.textContent = numero ? String(numero).padStart(2, '0') : '00';
+  $('btnRemoverFoto').classList.toggle('oculto', !url);
+  $('btnEnviarFoto').textContent = url ? 'Trocar foto' : 'Enviar foto';
+
+  if(!url || !enderecoDeImagemValido(url)){
+    dica.textContent = url
+      ? 'O endereço precisa começar com http:// ou https://'
+      : 'Sem foto — o número da camisa é exibido no lugar.';
     return;
   }
-  if(!/^https?:\/\//i.test(url)){
-    avatar.innerHTML = rotulo;
-    texto.textContent = 'O endereço precisa começar com http:// ou https://';
-    return;
-  }
-  avatar.innerHTML = rotulo +
-    `<img src="${escaparHtml(url)}" alt="" onerror="this.remove(); document.getElementById('previaTexto').textContent='Não foi possível carregar esta imagem.'">`;
-  texto.textContent = 'Pré-visualização da foto.';
+
+  const img = document.createElement('img');
+  img.alt = '';
+  img.onerror = () => { img.remove(); dica.textContent = 'Não foi possível carregar esta imagem.'; };
+  img.src = url;
+  avatar.appendChild(img);
+  dica.textContent = url.startsWith('/api/fotos/') ? 'Imagem enviada.' : 'Pré-visualização da foto.';
 }
 
-$('jogadorFoto').addEventListener('input', atualizarPreviaFoto);
+ligarCampoDeImagem({
+  arquivo: 'arquivoFoto', url: 'jogadorFoto',
+  enviar: 'btnEnviarFoto', remover: 'btnRemoverFoto',
+  msg: 'msgJogador', atualizar: atualizarPreviaFoto
+});
+
 $('jogadorNumero').addEventListener('input', atualizarPreviaFoto);
 
 $('btnSalvarJogador').addEventListener('click', async () => {
@@ -551,8 +711,8 @@ $('btnSalvarJogador').addEventListener('click', async () => {
   if(!nome || !posicao || !numero || numero < 1){
     return avisar(msg, 'Preencha nome, camisa e posição corretamente.', 'erro');
   }
-  if(fotoUrl && !/^https?:\/\//i.test(fotoUrl)){
-    return avisar(msg, 'A foto deve ser um endereço http:// ou https://', 'erro');
+  if(fotoUrl && !enderecoDeImagemValido(fotoUrl)){
+    return avisar(msg, 'A foto deve ser um arquivo enviado ou um endereço http:// ou https://', 'erro');
   }
 
   const corpo = JSON.stringify({nome, numero, posicao, time_id: timeId, foto_url: fotoUrl});

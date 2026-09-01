@@ -177,6 +177,14 @@ function dadosDoTime(timeId){
   return times.find(t => t.id === timeId) || null;
 }
 
+/* Ao lado do nome do time: o brasão quando o time tem um, senão o ponto colorido. */
+function marcaDoTime(time){
+  if(time && time.escudo_url){
+    return `<img class="brasao-mini" src="${escaparHtml(time.escudo_url)}" alt="" loading="lazy">`;
+  }
+  return '<i class="ponto-time"></i>';
+}
+
 function montarAvatar(jogador, classe){
   const numero = String(jogador.numero).padStart(2, '0');
   const time = jogador.time_id ? dadosDoTime(jogador.time_id) : null;
@@ -230,7 +238,7 @@ function renderizar(){
           <span class="nome">${escaparHtml(j.nome)}</span>
           <span class="detalhe"${estiloTime}>
             ${escaparHtml(j.posicao)}
-            ${time ? `<i class="ponto-time"></i>${escaparHtml(time.nome)}` : ''}
+            ${time ? marcaDoTime(time) + escaparHtml(time.nome) : ''}
           </span>
         </div>
         <span class="votos">${votos}</span>

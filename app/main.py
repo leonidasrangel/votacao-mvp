@@ -5,14 +5,14 @@ from typing import Optional
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Depends
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 
-from app.config import CANAL_VOTOS
+from app.config import CANAL_VOTOS, MAX_FOTO_BYTES, PREFIXO_FOTO
 from app.redis_client import registrar_voto, obter_placar, total_de_votantes, r
 from app.ws_manager import gerenciador
 from app.auth import exigir_admin
-from app import cadastro_repo
+from app import cadastro_repo, fotos_repo
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("votacao")
@@ -25,9 +25,33 @@ class VotoRequest(BaseModel):
     eleitor_id: str
 
 
+def _validar_endereco_de_imagem(valor: Optional[str]) -> Optional[str]:
+    """Aceita uma foto enviada por upload (/api/fotos/...) ou um endereço http(s).
+
+    A imagem é renderizada direto num <img src>, então recusar esquemas como
+    data: e javascript: aqui evita que o cadastro vire vetor de injeção.
+    """
+    if valor is None:
+        return None
+    valor = valor.strip()
+    if not valor:
+        return None
+    if valor.startswith(PREFIXO_FOTO):
+        return valor
+    if not valor.startswith(("http://", "https://")):
+        raise ValueError("A imagem deve ser um upload ou um endereço http:// ou https://")
+    return valor
+
+
 class TimeRequest(BaseModel):
     nome: str = Field(min_length=1)
     cor: Optional[str] = None
+    escudo_url: Optional[str] = None
+
+    @field_validator("escudo_url")
+    @classmethod
+    def validar_escudo_url(cls, valor: Optional[str]) -> Optional[str]:
+        return _validar_endereco_de_imagem(valor)
 
 
 class JogadorRequest(BaseModel):
@@ -40,24 +64,18 @@ class JogadorRequest(BaseModel):
     @field_validator("foto_url")
     @classmethod
     def validar_foto_url(cls, valor: Optional[str]) -> Optional[str]:
-        """Aceita apenas endereços http(s). Campo vazio vira None.
+        return _validar_endereco_de_imagem(valor)
 
-        A foto é renderizada direto num <img src>, então recusar esquemas como
-        data: e javascript: aqui evita que o cadastro vire vetor de injeção.
-        """
-        if valor is None:
-            return None
-        valor = valor.strip()
-        if not valor:
-            return None
-        if not valor.startswith(("http://", "https://")):
-            raise ValueError("A foto deve ser um endereço http:// ou https://")
-        return valor
+
+class FotoRequest(BaseModel):
+    # data URL (`data:image/jpeg;base64,...`) gerada pelo navegador depois de
+    # redimensionar a imagem escolhida. O teto é folgado em relação a
+    # MAX_FOTO_BYTES porque base64 infla o conteúdo em ~33%.
+    dados: str = Field(min_length=1, max_length=int(MAX_FOTO_BYTES * 1.4) + 100)
 
 
 @app.on_event("startup")
 async def iniciar_listener_pubsub():
-    await cadastro_repo.migrar_seed_se_vazio()
     asyncio.create_task(_escutar_votos())
 
 async def _escutar_votos():
@@ -77,6 +95,24 @@ async def listar_jogadores():
 @app.get("/api/times")
 async def listar_times():
     return await cadastro_repo.listar_times()
+
+@app.get("/api/fotos/{foto_id}")
+async def obter_foto(foto_id: str):
+    """Serve uma imagem enviada pelo administrador.
+
+    O id é sorteado a cada upload e nunca é reaproveitado, então a resposta pode
+    ser cacheada para sempre — trocar a foto do jogador gera outra URL.
+    """
+    foto = await fotos_repo.obter_foto(foto_id)
+    if not foto:
+        raise HTTPException(status_code=404, detail="Imagem não encontrada")
+    tipo, conteudo = foto
+    return Response(
+        content=conteudo,
+        media_type=tipo,
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
 
 @app.post("/api/votar")
 async def votar(voto: VotoRequest):
@@ -119,14 +155,24 @@ async def verificar_senha(_: None = Depends(exigir_admin)):
     return {"ok": True}
 
 
+@app.post("/api/admin/fotos", status_code=201)
+async def enviar_foto(dados: FotoRequest, _: None = Depends(exigir_admin)):
+    """Guarda a imagem e devolve a URL para gravar no cadastro do jogador/time."""
+    try:
+        url = await fotos_repo.salvar_data_url(dados.dados)
+    except fotos_repo.FotoInvalida as erro:
+        raise HTTPException(status_code=400, detail=str(erro))
+    return {"url": url}
+
+
 @app.post("/api/admin/times", status_code=201)
 async def criar_time(dados: TimeRequest, _: None = Depends(exigir_admin)):
-    return await cadastro_repo.criar_time(dados.nome, dados.cor)
+    return await cadastro_repo.criar_time(dados.nome, dados.cor, dados.escudo_url)
 
 
 @app.put("/api/admin/times/{time_id}")
 async def atualizar_time(time_id: str, dados: TimeRequest, _: None = Depends(exigir_admin)):
-    time = await cadastro_repo.atualizar_time(time_id, dados.nome, dados.cor)
+    time = await cadastro_repo.atualizar_time(time_id, dados.nome, dados.cor, dados.escudo_url)
     if not time:
         raise HTTPException(status_code=404, detail="Time não encontrado")
     return time

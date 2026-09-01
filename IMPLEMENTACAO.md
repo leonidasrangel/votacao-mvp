@@ -55,6 +55,8 @@ sobrevive a reinícios do servidor.
   usada **uma vez**, para popular o Redis na primeira execução (ver seção
   4.2, `migrar_seed_se_vazio`). Depois disso, o cadastro real vive no Redis
   e `JOGADORES_SEED` nunca mais é lido.
+  > Superado pela seção 16: o seed foi removido e o sistema passou a subir com
+  > o cadastro vazio.
 - Nova variável `ADMIN_SENHA = os.getenv("ADMIN_SENHA", "admin123")` — senha
   que protege o cadastro. O padrão `"admin123"` só existe para não quebrar
   se alguém esquecer de configurar; **em produção, sempre defina essa
@@ -396,7 +398,10 @@ Depois que o cadastro passou a funcionar, três limitações ficaram evidentes:
 | CRUD | Formulário e lista lado a lado a partir de 1000px; abaixo disso a tabela vira uma lista de cartões. Somaram-se busca por nome/posição e filtro por time. |
 | Foto | Campo `foto_url` no jogador, exibido num avatar circular que cai para o número da camisa quando não há foto (ou quando a URL quebra). |
 
-## 11. Por que a foto é uma URL, e não um upload
+## 11. Por que a foto era uma URL, e não um upload
+
+> Esta seção descreve a decisão desta etapa. Ela foi revista depois: a seção 16
+> explica por que o upload passou a ser possível guardando a imagem no Redis.
 
 Aceitar upload de arquivo exigiria um lugar para guardar os binários, e nenhuma
 das peças atuais serve para isso: o Redis é um banco em memória, pensado para
@@ -599,9 +604,96 @@ flex da página e, mesmo com altura zero, consumia mais um `gap` de 28px.
 - **A foto continua sendo apenas uma URL.** Não há upload, recorte nem
   redimensionamento; uma imagem muito grande é baixada inteira pelo celular de
   quem vota. Vale orientar quem cadastra a usar imagens pequenas e quadradas.
+  > Resolvido na seção 16: passou a existir upload, com redimensionamento feito
+  > no navegador antes do envio.
 - **As telas têm um único tema (escuro).** A escolha é deliberada — placar
   projetado em telão e ginásio à noite —, mas não há alternância para tema
   claro.
 - **A senha do admin continua em `sessionStorage`** e viaja no cabeçalho
   `X-Admin-Senha` a cada requisição. Nada disso mudou nesta etapa; segue valendo
   o que a seção 7 já dizia sobre credenciais.
+
+## 16. Upload de imagens e cadastro começando vazio
+
+Duas mudanças pedidas depois da primeira rodada de uso: poder **enviar um
+arquivo** de imagem (em vez de só colar um endereço) e **não vir nada
+pré-cadastrado**, deixando o elenco inteiro por conta do administrador.
+
+### 16.1 Onde as imagens são guardadas, e por quê
+
+A seção 11 tinha descartado o upload por falta de lugar para os binários. O
+argumento contra o disco continua valendo — no Render o sistema de arquivos é
+efêmero e some a cada deploy, e com vários workers cada processo teria a sua
+própria cópia. O que mudou foi a leitura sobre o Redis: **uma imagem já reduzida
+pelo navegador cabe nele com folga**.
+
+O navegador desenha a imagem escolhida num `<canvas>` de no máximo 512px de
+lado e exporta em JPEG (ou PNG, quando o arquivo original é PNG, para preservar
+a transparência dos brasões). Na prática, uma foto de celular de vários MB vira
+algo entre 4 KB e 30 KB. Um elenco de 30 jogadores fica na casa de 1 MB — cabe
+até no plano grátis do Redis no Render, que dá 25 MB.
+
+Como o cliente Redis do projeto usa `decode_responses=True` (tudo entra e sai
+como texto), os bytes são guardados em **base64** e decodificados só na hora de
+responder o `GET`. O limite de tamanho é checado no servidor mesmo assim: o
+redimensionamento do navegador é conveniência, não confiança.
+
+### 16.2 `app/fotos_repo.py` (novo arquivo)
+
+Camada de acesso às imagens, no mesmo espírito de `cadastro_repo.py`:
+
+- `salvar_data_url()` — valida a data URL (`data:image/...;base64,...`), recusa
+  tipo fora de JPEG/PNG/WebP, base64 quebrado e conteúdo acima de
+  `MAX_FOTO_BYTES`, e grava no hash `fotos:<partida_id>` com um id sorteado
+  (`uuid4`).
+- `obter_foto()` — devolve `(tipo, bytes)` ou `None`. O id é validado contra
+  `^[0-9a-f]{32}$` antes de virar campo de consulta no Redis.
+- `remover_foto()` / `remover_foto_substituida()` — apagam a imagem quando o
+  jogador/time é excluído ou quando a imagem é trocada por outra. Endereços
+  `http(s)` externos são ignorados por essas funções: não são nossos para
+  apagar.
+
+O id ser sorteado a cada upload (e nunca reaproveitado) permite responder o
+`GET /api/fotos/<id>` com `Cache-Control: immutable` — trocar a foto gera outra
+URL, então não existe cache velho para invalidar.
+
+### 16.3 `app/main.py`
+
+- `POST /api/admin/fotos` (protegido por `exigir_admin`) recebe a data URL e
+  devolve `{"url": "/api/fotos/<id>"}`. O corpo vai como JSON, e não como
+  `multipart/form-data`, para não acrescentar a dependência `python-multipart`
+  ao projeto — a imagem já sai do `<canvas>` como data URL de qualquer forma.
+- `GET /api/fotos/{foto_id}` é **público**: a votação e o placar precisam
+  carregar as fotos sem senha.
+- O validador de `foto_url` foi generalizado em `_validar_endereco_de_imagem()`
+  e passou a aceitar também o caminho interno `/api/fotos/...`, além de
+  `http(s)`. Ele continua recusando `javascript:` e `data:`, que é o motivo de
+  existir — a URL vai direto para um `<img src>`.
+- `TimeRequest` ganhou `escudo_url`, com a mesma validação.
+
+### 16.4 Cadastro começando vazio
+
+`JOGADORES_SEED` e `migrar_seed_se_vazio()` foram removidos, junto com a
+chamada no `startup`. Não há migração: instalações que já rodaram com o seed
+continuam com aqueles quatro jogadores no Redis, e o administrador os exclui
+pela própria tela de admin.
+
+As três telas já tratavam a lista vazia ("Nenhum jogador cadastrado ainda"), o
+que era, por acaso, o único preparo que faltava.
+
+### 16.5 Telas
+
+- `estilo.css` ganhou `.campo-imagem` (a caixa de pré-visualização com os
+  botões), `.brasao` / `.brasao-mini` (o escudo do time, com `object-fit:
+  contain` — logotipo não pode ser recortado como um rosto) e `.detalhes-url`,
+  o `<details>` que esconde o campo de endereço da web sob "ou usar um endereço
+  da web". O upload é o caminho principal; a URL virou a alternativa.
+- No `admin.html`, uma única função `ligarCampoDeImagem()` monta o trio
+  "escolher arquivo / remover / colar endereço" para os dois campos (foto do
+  jogador e brasão do time). O `<input type="url">` continua sendo a **fonte da
+  verdade**: o upload apenas escreve nele o endereço devolvido pela API, então o
+  salvar do formulário não mudou.
+- O `<input type="file">` fica escondido por CSS e quem abre o seletor é um
+  `.btn` comum — o controle nativo não aceita estilo e destoava do resto.
+- `marcaDoTime()`, presente nas três telas, mostra o brasão quando o time tem um
+  e cai para o pontinho colorido quando não tem.

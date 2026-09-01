@@ -173,6 +173,61 @@ h2 {
 /* Faixa da cor do time, quando o time tem cor cadastrada. */
 .avatar--time { border-color: var(--cor-time, var(--borda)); }
 
+/* ------------------------------------------------------------------ brasão */
+
+/* Escudo do time: quadrado com cantos arredondados e `contain` — logotipo não
+   pode ser cortado como acontece com a foto de rosto no avatar. */
+.brasao {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--superficie-alta);
+  border: 1px solid var(--borda);
+  flex-shrink: 0;
+}
+.brasao--g { width: 48px; height: 48px; border-radius: 10px; }
+
+/* Versão miniatura, usada no lugar do ponto colorido ao lado do nome do time. */
+.brasao-mini {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------- envio de imagem (upload) */
+
+.campo-imagem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px dashed var(--borda);
+  border-radius: var(--raio-peq);
+}
+.campo-imagem-corpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+.campo-imagem-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.campo-imagem-dica { font-size: 12px; color: var(--texto-fraco); line-height: 1.35; }
+
+/* O <input type="file"> nativo é feio e não aceita estilo; ele fica escondido e
+   quem abre o seletor é um .btn comum. */
+.entrada-arquivo { display: none; }
+
+.detalhes-url { margin-top: 2px; }
+.detalhes-url > summary {
+  font-size: 12px;
+  color: var(--texto-fraco);
+  cursor: pointer;
+  list-style: none;
+  padding: 2px 0;
+}
+.detalhes-url > summary::-webkit-details-marker { display: none; }
+.detalhes-url > summary::before { content: "+ "; }
+.detalhes-url[open] > summary::before { content: "2 "; }
+.detalhes-url > summary:hover { color: var(--texto-medio); }
+.detalhes-url > input { margin-top: 8px; }
+
 /* ----------------------------------------------------------------- botões */
 
 .btn {

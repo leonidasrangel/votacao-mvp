@@ -55,24 +55,36 @@ subir o servidor (o padrão `admin123` é só para desenvolvimento local):
 export ADMIN_SENHA="uma-senha-forte"   # no Windows: $env:ADMIN_SENHA = "uma-senha-forte"
 ```
 
-Na primeira execução, o elenco de exemplo definido em `JOGADORES_SEED`
-(`app/config.py`) é copiado automaticamente para o Redis; depois disso, toda
-edição é feita pela tela de admin.
+O sistema sobe **sem nenhum jogador ou time cadastrado**: quem monta o elenco é
+o administrador, pela tela `/admin.html`. Enquanto não houver ninguém cadastrado,
+a votação e o placar mostram "Nenhum jogador cadastrado ainda".
 
 A tela de cadastro é responsiva: no desktop mostra formulário e tabela lado a
 lado; no celular a tabela vira uma lista de cartões, com busca por nome/posição
 e filtro por time.
 
-#### Foto do jogador
+#### Foto do jogador e brasão do time
 
-Cada jogador aceita uma **URL de foto** (`http://` ou `https://` — não há
-upload de arquivo, ver seção 11 do `IMPLEMENTACAO.md`). A imagem é exibida num
-avatar circular na votação, no placar e no próprio cadastro.
+Cada jogador tem uma **foto** e cada time um **brasão**, e os dois aceitam duas
+formas de cadastro:
 
-Quando não há foto — ou quando o endereço cadastrado deixa de responder — o
-avatar volta a mostrar o **número da camisa**, sem quebrar o layout. Prefira
-imagens pequenas e quadradas: elas são baixadas pelo celular de cada pessoa que
-abre a votação.
+- **Enviar um arquivo** do computador ou do celular (botão "Enviar foto" /
+  "Enviar imagem"). Antes de subir, o próprio navegador reduz a imagem para no
+  máximo 512px de lado — uma foto de 4 MB tirada no celular chega ao servidor
+  com poucas dezenas de KB. Formatos aceitos: JPEG, PNG e WebP.
+- **Colar um endereço** `http://` ou `https://` de uma imagem já hospedada em
+  outro lugar (opção "ou usar um endereço da web").
+
+As imagens enviadas ficam no Redis, junto com o resto do cadastro, e são
+servidas em `/api/fotos/<id>`. Guardar em disco não funcionaria: o app roda com
+vários workers e, no Render, o sistema de arquivos é apagado a cada deploy.
+Trocar ou excluir a imagem apaga a antiga automaticamente, então o Redis não
+acumula lixo.
+
+A foto é exibida num avatar circular na votação, no placar e no cadastro; o
+brasão aparece ao lado do nome do time, no lugar do pontinho colorido. Quando
+não há foto — ou quando um endereço externo deixa de responder — o avatar volta
+a mostrar o **número da camisa**, sem quebrar o layout.
 
 ### Aparência
 
